@@ -42,7 +42,7 @@ You should make sure your Python version is `3.11` or higher, as variantopia has
 The next step is to install the Python packages as listed [on the main README page](https://github.com/zkstewart/variantopia?tab=readme-ov-file#prerequisites). The below command should do this all automatically.
 
 ```
-conda install biopython numpy pandas matplotlib -y # conda-forge
+conda install biopython numpy pandas matplotlib plotly -y # conda-forge
 conda install tabix bcftools -y # bioconda
 pip install cyvcf2
 pip install setuptools

@@ -2,6 +2,7 @@
 * [Installing variantopia](Installing-variantopia)
 * [Using variantopia](Using-variantopia)
     * [bayescan](bayescan)
+    * [copynum](copynum)
     * [filter](filter)
     * [haplotype](haplotype)
     * [msa](msa)

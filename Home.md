@@ -6,6 +6,7 @@ Refer to the [Installing variantopia](https://github.com/zkstewart/variantopia/w
 
 Refer to the [Using variantopia](https://github.com/zkstewart/variantopia/wiki/Using-variantopia) page for an introduction to using variantopia as a command-line tool.
 - Refer to [bayescan](https://github.com/zkstewart/variantopia/wiki/bayescan) for details on functions that handle BayeScan outputs.
+- Refer to [copynum](https://github.com/zkstewart/variantopia/wiki/copynum) for details on functions that work with copy number inferences.
 - Refer to [filter](https://github.com/zkstewart/variantopia/wiki/filter) for details on functions for filtering VCF files.
 - Refer to [haplotype](https://github.com/zkstewart/variantopia/wiki/haplotype) for details on functions that handle haplotype prediction from a VCF file.
 - Refer to [msa](https://github.com/zkstewart/variantopia/wiki/msa) for details on functions that handle MSA FASTA files, with the goal of visualising or identifying variants from the alignment.
