@@ -1,3 +1,16 @@
+# The uniqueness statistic
+Variantopia makes use of a statistic it defines as the ***uniqueness*** value. In short: this value represents the difference in the occurrence of a variant between two groups. You might think of this as being analogous to a bulk segregant analysis.
+
+The *uniqueness* value can be calculated for each position in a MSA. A value of `0` indicates that no group of samples shows a higher proportion of samples with the variant, whereas a value of `1` indicates that a variant only occurs in one group and is not found in the other group.
+
+As a practical example, if `10 out of 10` samples in `group 1` have a variant, and `5 out of 10` samples in `group 2` have a variant, the uniqueness value would be calculated as:
+
+```
+abs((10/10) - (5/10)) == 0.5
+```
+
+The absolute difference means it does not matter what order `group 1` and `group 2` occur as in the calculation; we just want to see what difference there is in the variant occurrence within a group. Or in other words, a measure of how *unique* the variant is in one group relative to the other.
+
 # msa
 
 `variantopia.py msa` mode has two sub commands.
@@ -10,35 +23,77 @@ positional arguments:
 ```
 
 ## msa plot
-The `msa plot` mode allows you to input one or more multiple sequence alignments (MSAs) in FASTA format, and produces a plot representing different statistical features of that alignment for visual inspection.
+The `msa plot` mode has two sub commands.
 
 ```
-usage: variantopia.py msa plot [-h] [-v] -i MSAFILES [MSAFILES ...] -o OUTPUTFILENAME -s {gc,mac,maf,gaprate}
-                               [--suffix SUFFIXES [SUFFIXES ...]] [--colour {viridis,Greys,GnBu,RdBu}]
-                               [--width WIDTH] [--height HEIGHT]
+usage: variantopia.py msa plot [-h] [-v] {stats,alignment} ...
+
+positional arguments:
+  {stats,alignment}
+    stats            Plot MSA statistics
+    alignment        Visualise alignment
+
+options:
+  -h, --help         show this help message and exit
+  -v, --version      show program's version number and exit
+```
+
+All further subcommands share the following arguments:
+
+`-i` can receive one or more inputs separated by whitespace e.g., `-i file1.fasta file2.fasta`. In addition to specifying files, you can also specify one or more directories that *contain* MSA files you wish to input.
+
+`--suffix` interacts with directories specified with `-i` to specifically locate files that contain one or more different file suffixes. By default, any directory specified like `-i directory1` will be searched for files ending in a list of recognised FASTA suffixes, which replicates an argument of `--suffix .fa .fasta .fna .faa .fas`
+
+`--width` and `--height` control the output dimensions of the plot. You may want to experiment with different values to obtain a suitable display of the data.
+
+`--metadata` is necessary if using the `-s uniqueness` statistic. It is expected to be a headerless, two-column, tab-separated file. Each line should be structured like:
+
+```
++-----------------+-----+
+| species_prefix1 |  0  |
++-----------------+-----+
+| species_prefix2 |  1  |
++-----------------+-----+
+| species_prefix3 |  2  |
++-----------------+-----+
+|       ...       | ... |
++-----------------+-----+
+```
+
+The prefix values should uniquely identify sequences belonging to a particular species/sample. More than one sequence can be attributed to a single species if there are e.g., paralogs. However, each sequence in a MSA **(1) must match a prefix**, and **(2) must only match one prefix** e.g., a prefix of `sample1` would match both `sample1_gene1` and `sample10_gene1`.
+
+A value of `0` suggests that sample should be ignored when calculating statistics (but can still appear in a visualised alignment plot). A value of `1` or `2` is used to separate two groups of samples for statistical comparison of variant ***uniqueness*** as detailed above.
+
+### msa plot stats
+The `msa plot stats` mode allows you to plot various statistics calculated from one or more MSA files. The values are presented using a colour scale (showing low to high values) to allow visual inspection of where certain statistical values may peak, with each gene presented as a row in the plot.
+
+```
+usage: variantopia.py msa plot stats [-h] [-v] -i MSAFILES [MSAFILES ...] -o OUTPUTFILENAME -s {gc,mac,maf,gaprate,uniqueness}
+                                     [--metadata METADATAGROUPS] [--suffix SUFFIXES [SUFFIXES ...]]
+                                     [--colour {viridis,Greys,GnBu,RdBu}] [--width WIDTH] [--height HEIGHT]
 
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
   -i MSAFILES [MSAFILES ...]
-                        Specify the location(s) of MSA FASTA file(s) to plot and/or directories containing MSA
-                        files which end with any of the indicated --suffix values
+                        Specify the location(s) of MSA FASTA file(s) to plot and/or directories containing MSA files which end with
+                        any of the indicated --suffix values
   -o OUTPUTFILENAME     Location to write output file
-  -s {gc,mac,maf,gaprate}
+  -s {gc,mac,maf,gaprate,uniqueness}
                         Specify which statistic to plot
+  --metadata METADATAGROUPS
+                        If you are choosing to produce '-s uniqueness' statistics, you must provide a headerless two-column tab-
+                        separated file with a unique prefix (left) followed by its group number (1 or 2; or 0 to exclude sample from
+                        calculation)
   --suffix SUFFIXES [SUFFIXES ...]
-                        Optionally, specify one or more suffixes to identify MSA files in any directories
-                        specified with -i; default is '.fa .fasta .fna .faa .fas'
+                        Optionally, specify one or more suffixes to identify MSA files in any directories specified with -i; default
+                        is '.fa .fasta .fna .faa .fas'
   --colour {viridis,Greys,GnBu,RdBu}
-                        Optionally, specify the colour scheme to use for the plot; default is 'viridis'; refer
-                        to https://matplotlib.org/stable/users/explain/colors/colormaps.html for examples
+                        Optionally, specify the colour scheme to use for the plot; default is 'viridis'; refer to
+                        https://matplotlib.org/stable/users/explain/colors/colormaps.html for examples
   --width WIDTH         Optionally, specify the output plot width (default=10)
   --height HEIGHT       Optionally, specify the output plot height (default=6)
 ```
-
-`-i` can receive one or more inputs separated by whitespace e.g., `-i file1.fasta file2.fasta`. In addition to specifying files, you can also specify one or more directories that *contain* MSA files you wish to input.
-
-`--suffix` interacts with directories specified with `-i` to specifically locate files that contain one or more different file suffixes. By default, any directory specified like `-i directory1` will be searched for files ending in a default list of recognised FASTA suffixes, which replicates an argument of `--suffix .fa .fasta .fna .faa .fas`
 
 `-o` is used to indicate the location to write the plotted output to. The output file name must end in `.pdf` or `.svg` or `.png`, and must not already exist.
 
@@ -47,10 +102,50 @@ options:
 - `mac` for the Minor Allele Count
 - `maf` for the Minor Allele Frequency
 - `gaprate` for the proportion at each position that are gap characters (`-`)
+- `uniqueness` for the statistic as defined earlier; only this statistic requires you to specify a file to `--metadata`.
 
 `--colour` is used to indicate the colour scheme of plotted values. See the URL in the help information for examples of the allowed schemes.
 
-`--width` and `--height` control the output dimensions of the plot. You may want to experiment with different values to obtain a suitable display of the data.
+### msa plot alignment
+The `msa plot alignment` mode allows you to plot a visualisation of the sequence alignment using [pyMSAviz](https://github.com/moshi4/pyMSAviz) as its underlying foundation. Variantopia uses a hacky method to override its default visualisation of identity values (which is essentially equivalent to the `maf` value) for each column to show alternate statistics if requested.
+
+```
+usage: variantopia.py msa plot alignment [-h] [-v] -i MSAFILES [MSAFILES ...] -o OUTPUTDIRECTORY -s {maf,gaprate,uniqueness} -f {png,pdf,svg} [--metadata METADATAGROUPS] [--domtblout DOMTBLOUTFILENAME]
+                                         [--annotarium ANNOTARIUMDIR] [--suffix SUFFIXES [SUFFIXES ...]] [--width WIDTH] [--height HEIGHT] [--wrap WRAPLENGTH]
+
+options:
+  -h, --help            show this help message and exit
+  -v, --version         show program's version number and exit
+  -i MSAFILES [MSAFILES ...]
+                        Specify the location(s) of MSA FASTA file(s) to plot and/or directories containing MSA files which end with any of the indicated --suffix values
+  -o OUTPUTDIRECTORY    Location to write output files
+  -s {maf,gaprate,uniqueness}
+                        Specify which statistic to plot
+  -f {png,pdf,svg}      Specify what file type to produce
+  --metadata METADATAGROUPS
+                        If you are choosing to produce '-s uniqueness' statistics, you must provide a headerless two-column tab-separated file with a unique prefix (left) followed by its group number (1 or
+                        2; or 0 to exclude sample from calculation)
+  --domtblout DOMTBLOUTFILENAME
+                        If you want to annotate domains atop the MSA visual, specify a HMMER3 domtblout file containing predictions for all sequences which might be located in any -i files.
+  --annotarium ANNOTARIUMDIR
+                        If you specify --domtblout, you need to additionally indicate the location of the annotarium repository so variantopia can import necessary code
+  --suffix SUFFIXES [SUFFIXES ...]
+                        Optionally, specify one or more suffixes to identify MSA files in any directories specified with -i; default is '.fa .fasta .fna .faa .fas'
+  --width WIDTH         Optionally, specify the output plot width (default=10)
+  --height HEIGHT       Optionally, specify the output plot height (default=6)
+  --wrap WRAPLENGTH     Optionally, specify the length of residues to display as a single line before wrapping occurs onto a subsequent line (default=60)
+```
+
+`-o` is used to indicate the directory to write one of more plotted outputs to. Note that each MSA file given to `-i` will be plotted as an individual output, unlike `msa plot stats` which collates them into a single plot.
+
+`-f` is used to specify the file format to produce plots in.
+
+`-s` is used to specify the type of statistic to plot. Available options are:
+- `maf` for the Minor Allele Frequency; in practice this is left as the default pyMSAviz choice of showing the identity value.
+- `gaprate` for the proportion at each position that are gap characters (`-`)
+- `uniqueness` for the statistic as defined earlier; only this statistic requires you to specify a file to `--metadata`.
+
+`--wrap` controls the width of the plot before a sequence is wrapped around onto subsequent lines vertically.
 
 ## msa report
 The `msa report` mode allows you to input one or more multiple sequence alignments (MSAs) in FASTA format, and produces a report in tab-separated values (TSV) format of the location of variants.
