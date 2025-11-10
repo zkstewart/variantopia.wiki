@@ -1,3 +1,5 @@
+# msa
+
 `variantopia.py msa` mode has two sub commands.
 
 ```
@@ -7,7 +9,7 @@ positional arguments:
     report       Report MSA variants
 ```
 
-# msa plot
+## msa plot
 The `msa plot` mode allows you to input one or more multiple sequence alignments (MSAs) in FASTA format, and produces a plot representing different statistical features of that alignment for visual inspection.
 
 ```
@@ -50,7 +52,7 @@ options:
 
 `--width` and `--height` control the output dimensions of the plot. You may want to experiment with different values to obtain a suitable display of the data.
 
-# msa report
+## msa report
 The `msa report` mode allows you to input one or more multiple sequence alignments (MSAs) in FASTA format, and produces a report in tab-separated values (TSV) format of the location of variants.
 
 ```
@@ -82,7 +84,7 @@ options:
 
 `--reportUntilStop` tweaks the behaviour of this mode to only report variants in a sequence up until a stop codon is reached; any following sequence and variants will not be reported. This can be helpful in case of premature stop codons as found in frameshift mutations, whereby your sequence, if not truncated after this point, may just report uninformative nonsense.
 
-## per_variant format
+### per_variant format
 `-f per_variant` produces a table with format like:
 
 ```
@@ -111,7 +113,7 @@ The fourth `variant_residue` column indicates the observed variant; as described
 
 The fifth `seqs_with_variant` column indicates the sequence identifiers wherein this `variant_residue` was observed.
 
-## per_sequence format
+### per_sequence format
 `-f per_sequence` produces a table with format like:
 
 ```
