@@ -3,16 +3,22 @@
 `variantopia.py vcf` mode has `6` sub commands at this time.
 
 ```
-usage: variantopia.py vcf [-h] [-v] {copynum,plot,stats,filter,haplotype,to} ...
+usage: variantopia.py vcf [-h] [-v] {copynum,panel,plot,reheader,stats,filter,haplotype,to} ...
 
 positional arguments:
-  {copynum,plot,stats,filter,haplotype,to}
+  {copynum,panel,plot,reheader,stats,filter,haplotype,to}
     copynum             Copy number analysis
+    panel               Produce a panel of variants from VCF data
     plot                Plot VCF data
+    reheader            Update the samples in the header of a VCF file
     stats               Generate statistics for a VCF file
     filter              Filter VCF data
     haplotype           Haplotype analysis
     to                  Reformat VCF data
+
+options:
+  -h, --help            show this help message and exit
+  -v, --version         show program's version number and exit
 ```
 
 ## vcf copynum
@@ -55,6 +61,39 @@ options:
 ```
 
 `--window` will help to smooth and simplify data. It can mitigate the effect of noise in your data. This value should either be `0` or `1` to turn it off, or some reasonable window size that approximates the size you'd haplotype deletion to occur as. 
+
+## vcf panel
+
+The `vcf panel` mode allows for automatic picking of variants from within a VCF to be used as part of a 'variant panel'. The resulting VCF can be used for creation of a custom NGS panel or for other purposes. The goal of this mode is to pick out variants that will give the best measurement of genetic diversity. This means high call rate, high Minor Allele Count (MAC), with variants evenly spaced across a genome and with minimal linkage between adjacent variants.
+
+```
+usage: variantopia.py vcf panel [-h] [-v] -i VCFFILE -f FASTAFILE -o OUTPUTFILENAME -n NUMVARIANTS [--threads THREADS]
+                                [--vtypes {snp,mnp,indel} [{snp,mnp,indel} ...]] [--biallelic]
+
+options:
+  -h, --help            show this help message and exit
+  -v, --version         show program's version number and exit
+  -i VCFFILE            Location of VCF file containing variants to panel
+  -f FASTAFILE          Location of reference genome FASTA file
+  -o OUTPUTFILENAME     Location to write the subset VCF file
+  -n NUMVARIANTS        Specify the number of variants to aim for in the output panel.
+  --threads THREADS     Optionally, specify the number of threads to use with parallelisable tasks; default == 1
+  --vtypes {snp,mnp,indel} [{snp,mnp,indel} ...]
+                        Optionally specify one or more types of variants to allow for the panel; by default all variant types are
+                        allowed i.e., '--vtypes snp mnp indel'
+  --biallelic           Optionally, specify this flag to limit variants to biallelic calls and remove multiallelic calls from
+                        consideration
+```
+
+`-f` indicates the reference genome that was used to create the VCF provided through `-i`. It is used to identify the length of each contig. Note that a file can be provided to `-f` with a subset of genomic contigs, and this will result in filtering of the VCF to only consider these contigs.
+
+`-n` indicates the *approximate* number of variants that should be part of the final panel. This function will attempt to identify this many variants with approximately even spacing throughout the genome. In practice, some genomic intervals may not have any variant presence, which means no variant will be selected for that region.
+
+`--vtypes` can be used to indicate the number of variant types that are allowed to be selected. By default all variant types are allowed, but indels can be omitted by their exclusion e.g., `--vtypes snp mnp`; alternatively, selections can be limited to indels with `--vtypes indel`.
+
+`--biallelic` is a flag argument. When provided on the command line, this function will **only** select variants that are biallelic. Omitting this argument means that multiallelic variants can be chosen.
+
+`--threads` indicate the number of parallel threads to run where multiprocessing is possible. This may offer some speedup in the program's operations, as large VCF files can take a while to process.
 
 
 ## vcf plot
@@ -120,6 +159,27 @@ options:
 `--colour` is used to indicate the colour scheme of plotted values. See the URL in the help information for examples of the allowed schemes.
 
 `--width` and `--height` control the output dimensions of the plot. You may want to experiment with different values to obtain a suitable display of the data.
+
+## vcf reheader
+
+The `vcf reheader` mode can be used to change the sample identifiers within the VCF header `#CHROM` line.
+
+```
+usage: variantopia.py vcf reheader [-h] [-v] -i VCFFILE -m METADATATSV -o OUTPUTFILENAME [--allowNoMatch]
+
+options:
+  -h, --help         show this help message and exit
+  -v, --version      show program's version number and exit
+  -i VCFFILE         Location of VCF file
+  -m METADATATSV     Location of metadata file with old:new identifier pairs
+  -o OUTPUTFILENAME  Location to write statistics output
+  --allowNoMatch     Optionally provide this flag if you want to allow samples in the VCF header to have no match in the metadata TSV;
+                     in practice this lets you rename just a subset of samples rather than enforcing complete replacement
+```
+
+`-m` is used to indicate a tab-separated values (TSV) file with lines like `origSample	newSample` indicating exact sample name replacements. By default, *all* samples must be provided in this file.
+
+`--allowNoMatch` allows you to override the requirement that *all* samples be listed in the `-m` file. With this flag provided, you can input a metadata file with only some `old:new` value pairs provided, to limit renaming only to specified samples. The code is implemented this way to ensure that you explicitly want a metadata file which may not exactly match your VCF to be used, to provide a safeguard against mistakes.
 
 ## vcf stats
 The `vcf stats` mode allows you to produce a report in tab-separated values (TSV) format of various statistics for each chromosome/contig and for each sample.
