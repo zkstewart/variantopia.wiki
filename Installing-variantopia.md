@@ -70,7 +70,47 @@ python variantopia.py -h
 
 You should see a message which begins with:
 
-`usage: variantopia.py [-h] [-v] {bayescan,filter,haplotype,msa,plot,reformat,stats} ...`
+`usage: variantopia.py [-h] [-v] {bayescan,msa,pangenome,plink,saige,vcf} ...`
+
+# Installing prerequisites for GWAS (plink and saige modes)
+
+The [plink](plink) and [saige](saige) modes, and the [vcf to plink](vcf#vcf-to-plink) mode, rely on further programs. These are only needed if you intend to use these modes.
+
+## plink2 and R
+
+The `plink` and `vcf to plink` modes call upon [plink2](https://www.cog-genomics.org/plink/2.0/), and plotting within the `plink` and `saige` modes calls upon R with the packages optparse, data.table and ggplot2. These can be installed into your conda environment like:
+
+```
+conda install plink2 -y # bioconda
+conda install r-base r-optparse r-data.table r-ggplot2 -y # conda-forge
+```
+
+If you would prefer to keep these in separate environments, you can instead give their locations to variantopia with `--plink2` and `--rscript`.
+
+## SAIGE
+
+The `saige` modes run [SAIGE](https://github.com/saigegit/SAIGE); if you use them, please cite SAIGE. variantopia pins a compatible SAIGE version as a git submodule at `external/SAIGE`, which is not downloaded by a plain clone. Obtain it by cloning with `--recurse-submodules`:
+
+```
+git clone --recurse-submodules https://github.com/zkstewart/variantopia.git
+```
+
+or within an existing clone:
+
+```
+cd variantopia
+git submodule update --init external/SAIGE
+```
+
+The SAIGE R package must also be installed, at the same version as the submodule. SAIGE provides a [pixi](https://pixi.sh/) environment for this (see its `pixi.toml` and `docker/Dockerfile`). If that environment is built within `external/SAIGE`, variantopia finds its Rscript automatically. Otherwise, specify an Rscript with SAIGE installed using `--saigeRscript`, or another SAIGE checkout using `--saigeDir`. variantopia checks that the installed SAIGE package version matches the SAIGE scripts it runs.
+
+## annotarium
+
+The optional gene annotation of `saige summarise` uses the GFF3 and annotable parsing of [annotarium](https://github.com/zkstewart/annotarium). Clone it somewhere convenient, and give its location to `saige summarise` with `--annotarium`:
+
+```
+git clone https://github.com/zkstewart/annotarium.git
+```
 
 
 # Anything else?

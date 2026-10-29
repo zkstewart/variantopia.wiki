@@ -1,16 +1,16 @@
 # vcf
 
-`variantopia.py vcf` mode has `6` sub commands at this time.
+`variantopia.py vcf` mode has `8` sub commands at this time.
 
 ```
-usage: variantopia.py vcf [-h] [-v] {copynum,panel,plot,reheader,stats,filter,haplotype,to} ...
+usage: variantopia.py vcf [-h] [-v] {copynum,panel,plot,relabel,stats,filter,haplotype,to} ...
 
 positional arguments:
-  {copynum,panel,plot,reheader,stats,filter,haplotype,to}
+  {copynum,panel,plot,relabel,stats,filter,haplotype,to}
     copynum             Copy number analysis
     panel               Produce a panel of variants from VCF data
     plot                Plot VCF data
-    reheader            Update the samples in the header of a VCF file
+    relabel             Update the samples and/or chromosome names of a VCF file
     stats               Generate statistics for a VCF file
     filter              Filter VCF data
     haplotype           Haplotype analysis
@@ -160,26 +160,33 @@ options:
 
 `--width` and `--height` control the output dimensions of the plot. You may want to experiment with different values to obtain a suitable display of the data.
 
-## vcf reheader
+## vcf relabel
 
-The `vcf reheader` mode can be used to change the sample identifiers within the VCF header `#CHROM` line.
+The `vcf relabel` mode can be used to change the sample identifiers within the VCF header `#CHROM` line, and/or the chromosome names of the VCF's `##contig` header lines and its variants.
 
 ```
-usage: variantopia.py vcf reheader [-h] [-v] -i VCFFILE -m METADATATSV -o OUTPUTFILENAME [--allowNoMatch]
+usage: variantopia.py vcf relabel [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [--sampleMap SAMPLEMAP] [--chromMap CHROMMAP]
+                                  [--relaxSamples] [--relaxChromosomes]
 
 options:
-  -h, --help         show this help message and exit
-  -v, --version      show program's version number and exit
-  -i VCFFILE         Location of VCF file
-  -m METADATATSV     Location of metadata file with old:new identifier pairs
-  -o OUTPUTFILENAME  Location to write statistics output
-  --allowNoMatch     Optionally provide this flag if you want to allow samples in the VCF header to have no match in the metadata TSV;
-                     in practice this lets you rename just a subset of samples rather than enforcing complete replacement
+  -h, --help            show this help message and exit
+  -v, --version         show program's version number and exit
+  -i VCFFILE            Location of VCF file
+  -o OUTPUTFILENAME     Location to write relabel VCF output
+  --sampleMap SAMPLEMAP
+                        Location of ID mapping file with old:new identifier pairs for SAMPLES
+  --chromMap CHROMMAP   Location of ID mapping file with old:new identifier pairs for CHROMOSOMES
+  --relaxSamples        Optionally provide this flag if you want to allow samples in the VCF header to have no match in the ID
+                        mapping file; in practice this lets you rename just a subset of samples rather than enforcing complete
+                        replacement
+  --relaxChromosomes    Optionally provide this flag if you want to allow chromosomes in the VCF to have no match in the ID
+                        mapping file; in practice this lets you rename just a subset of chromosomes rather than enforcing
+                        complete replacement
 ```
 
-`-m` is used to indicate a tab-separated values (TSV) file with lines like `origSample	newSample` indicating exact sample name replacements. By default, *all* samples must be provided in this file.
+`--sampleMap` and `--chromMap` are used to indicate tab-separated values (TSV) files with lines like `origName	newName` indicating exact sample or chromosome name replacements. At least one must be given. By default, *all* samples (for `--sampleMap`) or chromosomes (for `--chromMap`) must be provided in these files.
 
-`--allowNoMatch` allows you to override the requirement that *all* samples be listed in the `-m` file. With this flag provided, you can input a metadata file with only some `old:new` value pairs provided, to limit renaming only to specified samples. The code is implemented this way to ensure that you explicitly want a metadata file which may not exactly match your VCF to be used, to provide a safeguard against mistakes.
+`--relaxSamples` and `--relaxChromosomes` allow you to override the requirement that *all* samples or chromosomes be listed. With these flags provided, you can input a mapping file with only some `old:new` value pairs provided, to limit renaming only to the specified samples or chromosomes. The code is implemented this way to ensure that you explicitly want a mapping file which may not exactly match your VCF to be used, to provide a safeguard against mistakes.
 
 ## vcf stats
 The `vcf stats` mode allows you to produce a report in tab-separated values (TSV) format of various statistics for each chromosome/contig and for each sample.
@@ -275,15 +282,16 @@ options:
 The `vcf to` mode has no immediate functions. It syntactically bridges the `vcf` mode to one of several output file types that you can convert a VCF in***to***.
 
 ```
-usage: variantopia.py vcf to [-h] [-v] {cf,geno,pos,table,msa} ...
+usage: variantopia.py vcf to [-h] [-v] {cf,geno,msa,plink,pos,table} ...
 
 positional arguments:
-  {cf,geno,pos,table,msa}
+  {cf,geno,msa,plink,pos,table}
     cf                  Convert to CF format e.g., for IQ-TREE2
     geno                Convert to geno format e.g., for ngsLD
+    msa                 Convert to MSA format of just variants e.g., for tree building
+    plink               Convert to PLINK2 format for subsequent analyses
     pos                 Convert to pos format e.g., for tree ngsLD
     table               Convert to table format e.g., for manual inspection
-    msa                 Convert to MSA format of just variants e.g., for tree building
 
 options:
   -h, --help            show this help message and exit
@@ -336,6 +344,49 @@ options:
 `--uncalled` is used to set the string used for representing uncalled genotypes; by default these will be shown as `-1` as suggested by the software.
 
 `--keepM` and `--keepI` will prevent the default filtration of multiallelic and indel variants; ngsLD expects these to be filtered, so you should omit these arguments unless using the format for something other than ngsLD.
+
+### vcf to plink
+
+The `vcf to plink` mode converts a VCF into a [PLINK2](https://www.cog-genomics.org/plink/2.0/) fileset, as the starting point of a GWAS with the [plink](plink) and [saige](saige) modes. PLINK2 must be installed (see [Installing variantopia](Installing-variantopia)).
+
+```
+usage: variantopia.py vcf to plink [-h] [-v] -i VCFFILE -f FAMFILE -o OUTPUTPREFIX -of {pgen,bgen,bed} [--chromMap CHROMMAP]
+                                   [--sampleMap SAMPLEMAP] [--threads THREADS] [--mem MEMORY] [--maxAlleles MAXALLELES]
+                                   [--allowMissing] [--tmpDir TMPDIR] [--keepTmp] [--plink2 PLINK2]
+
+options:
+  -h, --help            show this help message and exit
+  -v, --version         show program's version number and exit
+  -i VCFFILE            Location of VCF file to reformat
+  -f FAMFILE            Location of .fam file describing each sample's family, parents, sex and phenotype, matched to VCF
+                        samples by IID
+  -o OUTPUTPREFIX       Prefix to write the PLINK fileset to
+  -of {pgen,bgen,bed}   Specify the output PLINK file type
+  --chromMap CHROMMAP   Optionally, provide a two-column TSV file relating VCF contigs (left) to simple PLINK-compliant
+                        chromosome numbers (right). Unlisted contigs are removed from the resulting outputs
+  --sampleMap SAMPLEMAP
+                        Optionally, provide a two-column TSV file relating VCF samples (left) to their sample IID listed in the
+                        .fam file (right). Unlisted samples are removed from the resulting outputs
+  --threads THREADS     Optionally, specify the number of threads to use with PLINK2 tasks; default == 1
+  --mem MEMORY          Optionally, specify the amount of memory to use with PLINK2 tasks; default == '16Gb' (equivalent to
+                        '16000Mb' or '16000000Kb')
+  --maxAlleles MAXALLELES
+                        Optionally, specify the maximum number of alleles (REF + ALTs) for a variant to be retained, or 0 for no
+                        limit; default == 2 (biallelic variants only)
+  --allowMissing        Optionally, keep samples absent from the .fam file as unphenotyped samples rather than raising an error
+  --tmpDir TMPDIR       Optionally, specify the directory in which to create the temporary working directory; default is the
+                        output directory
+  --keepTmp             Optionally, keep the temporary working directory and its intermediate files rather than deleting them
+  --plink2 PLINK2       Optionally, specify the location of the plink2 executable if it is not discoverable in your system PATH
+```
+
+Unlike the other `vcf to` sub commands, `-o` is the *prefix* of the fileset to write (e.g., `output/prefix` writes `output/prefix.pgen`, `output/prefix.pvar.zst` and `output/prefix.psam` for `-of pgen`).
+
+`-f` is a [.fam file](https://www.cog-genomics.org/plink/2.0/formats#fam) describing each sample's family ID, IID, father, mother, sex and phenotype. Samples are matched to the VCF by their IID, rather than by their order in the file (which is how PLINK2 would otherwise assign them), so the .fam file can list its samples in any order. A VCF sample absent from the .fam file causes an error, unless `--allowMissing` is given to keep it as an unphenotyped sample.
+
+`--chromMap` relates VCF contig names to simple chromosome names that PLINK2 accepts (e.g., `NC_068562.1	1`); contigs that are not listed (e.g., unplaced scaffolds) are removed. `--sampleMap` similarly relates VCF sample names to the IIDs of the .fam file, removing samples that are not listed.
+
+Variant IDs are set to `CHR:POS:REF:ALT`, so that every variant has a unique ID, and variants are sorted by position. `--maxAlleles` limits the number of alleles of retained variants, keeping only biallelic variants by default.
 
 ### vcf to pos
 

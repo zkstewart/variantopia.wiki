@@ -33,4 +33,8 @@ See the following pages for details on each variantopia mode in order to run and
 
 - [bayescan](https://github.com/zkstewart/variantopia/wiki/bayescan)
 - [msa](https://github.com/zkstewart/variantopia/wiki/msa)
+- [plink](https://github.com/zkstewart/variantopia/wiki/plink)
+- [saige](https://github.com/zkstewart/variantopia/wiki/saige)
 - [vcf](https://github.com/zkstewart/variantopia/wiki/vcf)
+
+The format of some modes' outputs, and how to interpret them, are described on the [Interpreting outputs](https://github.com/zkstewart/variantopia/wiki/Interpreting-outputs) page.
