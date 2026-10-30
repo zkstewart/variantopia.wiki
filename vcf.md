@@ -54,8 +54,12 @@ usage: variantopia.py vcf copynum plot [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [-
 options:
   -h, --help           show this help message and exit
   -v, --version        show program's version number and exit
+
+required arguments:
   -i VCFFILE           Location of VCF file to plot copy numbers for
   -o OUTPUTFILENAME    Location to write output file; must end in .html
+
+optional arguments:
   --window WINDOWSIZE  Optionally specify a window size within which to obtain a median copy number value to smooth the data;
                        default==10000 but set this to 0 or 1 to turn off window smoothing
 ```
@@ -73,14 +77,18 @@ usage: variantopia.py vcf panel [-h] [-v] -i VCFFILE -f FASTAFILE -o OUTPUTFILEN
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i VCFFILE            Location of VCF file containing variants to panel
   -f FASTAFILE          Location of reference genome FASTA file
   -o OUTPUTFILENAME     Location to write the subset VCF file
   -n NUMVARIANTS        Specify the number of variants to aim for in the output panel.
+
+optional arguments:
   --threads THREADS     Optionally, specify the number of threads to use with parallelisable tasks; default == 1
   --vtypes {snp,mnp,indel} [{snp,mnp,indel} ...]
-                        Optionally specify one or more types of variants to allow for the panel; by default all variant types are
-                        allowed i.e., '--vtypes snp mnp indel'
+                        Optionally specify one or more types of variants to allow for the panel; by default all variant types
+                        are allowed i.e., '--vtypes snp mnp indel'
   --biallelic           Optionally, specify this flag to limit variants to biallelic calls and remove multiallelic calls from
                         consideration
 ```
@@ -100,32 +108,46 @@ options:
 The `vcf plot` mode should receive a VCF file with optional inputs of genome FASTA and/or GFF3 annotation. It enables you to generate plots of different genomic features with various statistics. Each genome feature (i.e., gene or chromosome/contig) is presented as a horizontal bar emerging from the Y-axis, and each X-axis increment corresponds to the position along each feature as residues (`-w 1`) or windows (any `-w` greater than 1).
 
 ```
-usage: variantopia.py vcf plot [-h] [-v] -i VCFFILE -o OUTPUTFILENAME -s {snpnumber,mac,maf,callrate,het} -f {genes,chromosomes} -w
-                               WINDOWSIZE [--ids IDSTOPLOT [IDSTOPLOT ...]] [--genome GENOMEFILE] [--gff3 GFF3FILE]
+usage: variantopia.py vcf plot [-h] [-v] -i VCFFILE -o OUTPUTFILENAME -s {snpnumber,mac,maf,callrate,het} -f {genes,chromosomes}
+                               -w WINDOWSIZE [--aggregate {default,median,mean,minimum,maximum,sum}]
+                               [--ids IDSTOPLOT [IDSTOPLOT ...]] [--genome GENOMEFILE] [--gff3 GFF3FILE]
                                [--colour {viridis,Greys,GnBu,RdBu}] [--width WIDTH] [--height HEIGHT]
+                               [--annotarium ANNOTARIUMDIR]
 
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i VCFFILE            Location of VCF file to plot
   -o OUTPUTFILENAME     Location to write plot output; file extension must be one of .png, .pdf, or .svg
   -s {snpnumber,mac,maf,callrate,het}
                         Specify which statistic to plot
   -f {genes,chromosomes}
                         Specify which type of feature to plot
-  -w WINDOWSIZE         Specify the window size for statistics summarisation; a size of 1 will plot the statistic for each nucleotide
-                        position individually, while larger sizes will summarise the statistic over that many basepairs in length.
+  -w WINDOWSIZE         Specify the window size for statistics summarisation; a size of 1 will plot the statistic for each
+                        nucleotide position individually, while larger sizes will aggregate the statistic over that many
+                        basepairs in length.
+
+optional arguments:
+  --aggregate {default,median,mean,minimum,maximum,sum}
+                        Optionally, specify how to aggregate statistical values within each window; default is 'default' which
+                        means the aggregation approach will be selected automatically based on the '-s' statistic; only relevant
+                        if window size (-w) > 1
   --ids IDSTOPLOT [IDSTOPLOT ...]
-                        Optionally, specify the IDs of genes or chromosomes to limit plotting to; alternatively, you may specify file
-                        name(s) which list these IDs, one per line.
+                        Optionally, specify the IDs of genes or chromosomes to limit plotting to; alternatively, you may specify
+                        file name(s) which list these IDs, one per line.
   --genome GENOMEFILE   Specify genome file if '-f chromosomes' is used
-  --gff3 GFF3FILE       Specify GFF3 file if '-f genes' is used, or if you want gene locations to be annotated on a '-f chromosomes'
-                        plot
+  --gff3 GFF3FILE       Specify GFF3 file if '-f genes' is used, or if you want gene locations to be annotated on a '-f
+                        chromosomes' plot
   --colour {viridis,Greys,GnBu,RdBu}
                         Optionally, specify the colour scheme to use for the plot; default is 'viridis'; refer to
                         https://matplotlib.org/stable/users/explain/colors/colormaps.html for examples
   --width WIDTH         Optionally, specify the output plot width (default=10)
   --height HEIGHT       Optionally, specify the output plot height (default=6)
+  --annotarium ANNOTARIUMDIR
+                        If you specify --gff3, you MUST indicate the location of the annotarium repository so variantopia can
+                        import necessary code
 ```
 
 `-i` will receive a single VCF file containing variant predictions.
@@ -171,8 +193,12 @@ usage: variantopia.py vcf relabel [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [--samp
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i VCFFILE            Location of VCF file
   -o OUTPUTFILENAME     Location to write relabel VCF output
+
+optional arguments:
   --sampleMap SAMPLEMAP
                         Location of ID mapping file with old:new identifier pairs for SAMPLES
   --chromMap CHROMMAP   Location of ID mapping file with old:new identifier pairs for CHROMOSOMES
@@ -192,13 +218,18 @@ options:
 The `vcf stats` mode allows you to produce a report in tab-separated values (TSV) format of various statistics for each chromosome/contig and for each sample.
 
 ```
-usage: variantopia.py stats [-h] [-v] -i VCFFILE -o OUTPUTFILENAME
+usage: variantopia.py vcf stats [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [--threads THREADS]
 
 options:
   -h, --help         show this help message and exit
   -v, --version      show program's version number and exit
+
+required arguments:
   -i VCFFILE         Location of VCF file
   -o OUTPUTFILENAME  Location to write statistics output
+
+optional arguments:
+  --threads THREADS  Optionally, specify the number of threads to use with parallelisable tasks; default == 1
 ```
 
 `-i` will receive a single VCF file containing variant predictions.
@@ -256,21 +287,38 @@ For the sample-level statistics:
 Note that FORMAT fields which do not exist in your VCF (e.g., `AD` and/or `DP`) will have values of `.` indicated instead of numbers.
 
 ## vcf filter
-`vcf filter` is still to be implemented.
+The `vcf filter` mode filters a VCF down to the variants which overlap features in a GFF3 file, such as those within genes. The filtered VCF is written to `-o`, and is bgzip compressed if its name ends with `.gz`.
 
 ```
-usage: variantopia.py filter [-h] [-v]
+usage: variantopia.py vcf filter [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [--gff3 GFF3FILE] [--feature FEATURETYPE]
+                                 [--annotarium ANNOTARIUMDIR]
 
 options:
-  -h, --help     show this help message and exit
-  -v, --version  show program's version number and exit
+  -h, --help            show this help message and exit
+  -v, --version         show program's version number and exit
+
+required arguments:
+  -i VCFFILE            Location of VCF file
+  -o OUTPUTFILENAME     Location to write filtered VCF output
+
+optional arguments:
+  --gff3 GFF3FILE       Optionally specify the location of a GFF3 file to filter variants down to those which overlap with the
+                        indicated --feature type
+  --feature FEATURETYPE
+                        If you specify --gff3, you may optionally indicate which feature type in the GFF3 should be used for
+                        overlap filtration (default='gene')
+  --annotarium ANNOTARIUMDIR
+                        If you specify --gff3, you MUST indicate the location of the annotarium repository so variantopia can
+                        import necessary code
 ```
+
+`--gff3` gives the GFF3 file of features, and `--feature` the type of feature (the GFF3's third column) to filter to; by default, `gene`. A variant is kept if its position falls within any feature of that type. Reading the GFF3 uses code from the [annotarium](https://github.com/zkstewart/annotarium) repository, whose location must be given with `--annotarium`. Without `--gff3`, all variants are kept.
 
 ## vcf haplotype
 `vcf haplotype` is still to be implemented.
 
 ```
-usage: variantopia.py haplotype [-h] [-v]
+usage: variantopia.py vcf haplotype [-h] [-v]
 
 options:
   -h, --help     show this help message and exit
@@ -314,8 +362,12 @@ usage: variantopia.py vcf to cf [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [--genome
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i VCFFILE            Location of VCF file to reformat
   -o OUTPUTFILENAME     Location to write reformatted file
+
+optional arguments:
   --genomeFile GENOMEFILE
                         Specify genome file unless --snps is used
   --snps                Optionally, produce a .cf with only SNPs present
@@ -333,8 +385,12 @@ usage: variantopia.py vcf to geno [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [--unca
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i VCFFILE            Location of VCF file to reformat
   -o OUTPUTFILENAME     Location to write reformatted file
+
+optional arguments:
   --uncalled UNCALLEDCHARACTER
                         Optionally, set the character to use for uncalled genotypes. Default is -1.
   --keepM               Optionally, keep multiallelic sites in the output file
@@ -357,11 +413,15 @@ usage: variantopia.py vcf to plink [-h] [-v] -i VCFFILE -f FAMFILE -o OUTPUTPREF
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i VCFFILE            Location of VCF file to reformat
   -f FAMFILE            Location of .fam file describing each sample's family, parents, sex and phenotype, matched to VCF
                         samples by IID
   -o OUTPUTPREFIX       Prefix to write the PLINK fileset to
   -of {pgen,bgen,bed}   Specify the output PLINK file type
+
+optional arguments:
   --chromMap CHROMMAP   Optionally, provide a two-column TSV file relating VCF contigs (left) to simple PLINK-compliant
                         chromosome numbers (right). Unlisted contigs are removed from the resulting outputs
   --sampleMap SAMPLEMAP
@@ -398,8 +458,12 @@ usage: variantopia.py vcf to pos [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [--heade
 options:
   -h, --help         show this help message and exit
   -v, --version      show program's version number and exit
+
+required arguments:
   -i VCFFILE         Location of VCF file to reformat
   -o OUTPUTFILENAME  Location to write reformatted file
+
+optional arguments:
   --header           Optionally, add a header to the output file
   --keepM            Optionally, keep multiallelic sites in the output file
   --keepI            Optionally, keep indels in the output file
@@ -419,11 +483,15 @@ usage: variantopia.py vcf to table [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [--sam
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i VCFFILE            Location of VCF file to reformat
   -o OUTPUTFILENAME     Location to write reformatted file
+
+optional arguments:
   --sampleOrder SAMPLEORDERFILE
-                        Optionally, specify a text file listing the order of samples (as columns) in the output table; default is to
-                        use the VCF header order
+                        Optionally, specify a text file listing the order of samples (as columns) in the output table; default
+                        is to use the VCF header order
 ```
 
 `--sampleOrder` allows you to reorder the output according to the samples listed in a provided headerless, one-value-per-line file.
@@ -464,8 +532,12 @@ usage: variantopia.py vcf to msa [-h] [-v] -i VCFFILE -o OUTPUTFILENAME [--ploid
 options:
   -h, --help         show this help message and exit
   -v, --version      show program's version number and exit
+
+required arguments:
   -i VCFFILE         Location of VCF file to reformat
   -o OUTPUTFILENAME  Location to write reformatted file
+
+optional arguments:
   --ploidy PLOIDY    Optionally, indicate the ploidy of the samples (default: 2)
 ```
 

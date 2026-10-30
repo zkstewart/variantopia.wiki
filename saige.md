@@ -65,7 +65,18 @@ usage: variantopia.py saige calibrate [-h] [-v] -e EIGENVECFILE [--phenoColumn P
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -e EIGENVECFILE       PLINK2 .eigenvec file of the PCA (e.g., from 'plink pca')
+  -i PLINKPREFIX        Prefix of LD-pruned PLINK files (e.g., from 'plink prune'), used for both the GRM and as the variants to
+                        test
+  -if {pgen,bgen,bed}   Specify the input PLINK file type
+  -o OUTPUTDIRECTORY    Location to write the calibration table, plot and logs
+  --pcSets PCSETS [PCSETS ...]
+                        Specify the candidate PC covariate sets; an integer N means the first N PCs (0 for none), and a comma-
+                        separated list means those PCs (e.g., '0 1 2 3 5 1,2,4', or '3,' for PC3 alone)
+
+optional arguments:
   --phenoColumn PHENOCOLUMN
                         Optionally, specify the sample information column holding the phenotype; default is the first phenotype
                         column (e.g., PHENO1)
@@ -99,13 +110,6 @@ options:
                         Optionally, specify the location of an Rscript executable with the SAIGE R package installed (matching
                         the --saigeDir version); default is the pixi environment within --saigeDir, then Rscript in your system
                         PATH
-  -i PLINKPREFIX        Prefix of LD-pruned PLINK files (e.g., from 'plink prune'), used for both the GRM and as the variants to
-                        test
-  -if {pgen,bgen,bed}   Specify the input PLINK file type
-  -o OUTPUTDIRECTORY    Location to write the calibration table, plot and logs
-  --pcSets PCSETS [PCSETS ...]
-                        Specify the candidate PC covariate sets; an integer N means the first N PCs (0 for none), and a comma-
-                        separated list means those PCs (e.g., '0 1 2 3 5 1,2,4', or '3,' for PC3 alone)
   --title TITLE         Optionally, specify a title for the plot; default is the base name of the input prefix
   --rscript RSCRIPT     Optionally, specify the location of the Rscript executable used for plotting if it is not discoverable
                         in your system PATH; R packages optparse, data.table and ggplot2 are required
@@ -142,7 +146,21 @@ usage: variantopia.py saige gwas [-h] [-v] -e EIGENVECFILE [--phenoColumn PHENOC
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -e EIGENVECFILE       PLINK2 .eigenvec file of the PCA (e.g., from 'plink pca')
+  -i PLINKPREFIX        Prefix of PLINK files of the variants to test (e.g., from 'plink filter'); the phenotype is taken from
+                        its sample information
+  -if {pgen,bgen,bed}   Specify the input PLINK file type
+  -g GRMPREFIX          Prefix of LD-pruned PLINK files (e.g., from 'plink prune') used for the GRM
+  -gf {pgen,bgen,bed}   Specify the GRM PLINK file type
+  -o OUTPUTDIRECTORY    Location to write the null model and association results
+  --npcs NPCS           Specify the number of leading PCs to use as covariates (0 for none)
+  --pcs PCS             Alternatively, specify a comma-separated list of PCs to use (e.g., 1,2,4)
+  --calibration CALIBRATIONFILE
+                        Alternatively, specify a .pc_calibration.tsv file (from 'saige calibrate') to use its suggested PC set
+
+optional arguments:
   --phenoColumn PHENOCOLUMN
                         Optionally, specify the sample information column holding the phenotype; default is the first phenotype
                         column (e.g., PHENO1)
@@ -176,16 +194,6 @@ options:
                         Optionally, specify the location of an Rscript executable with the SAIGE R package installed (matching
                         the --saigeDir version); default is the pixi environment within --saigeDir, then Rscript in your system
                         PATH
-  -i PLINKPREFIX        Prefix of PLINK files of the variants to test (e.g., from 'plink filter'); the phenotype is taken from
-                        its sample information
-  -if {pgen,bgen,bed}   Specify the input PLINK file type
-  -g GRMPREFIX          Prefix of LD-pruned PLINK files (e.g., from 'plink prune') used for the GRM
-  -gf {pgen,bgen,bed}   Specify the GRM PLINK file type
-  -o OUTPUTDIRECTORY    Location to write the null model and association results
-  --npcs NPCS           Specify the number of leading PCs to use as covariates (0 for none)
-  --pcs PCS             Alternatively, specify a comma-separated list of PCs to use (e.g., 1,2,4)
-  --calibration CALIBRATIONFILE
-                        Alternatively, specify a .pc_calibration.tsv file (from 'saige calibrate') to use its suggested PC set
   --covarSNPs COVARSNPS
                         Optionally, specify a comma-separated list of variant IDs whose ALT allele dosages are added as
                         covariates (e.g., to condition on lead variants); missing dosages are mean-imputed
@@ -226,9 +234,13 @@ usage: variantopia.py saige summarise [-h] [-v] -i GWASDIR [--title TITLE] [--su
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i GWASDIR            Output directory of a 'saige gwas' run; its recorded inputs are re-used, and results are written to its
                         'summarise' subdirectory. Re-running skips steps whose settings and variantopia version are unchanged,
                         and re-uses settings from the earlier summary that are not given again
+
+optional arguments:
   --title TITLE         Optionally, specify a title for the plots; default is the base name of the results and their covariates
   --suggestive SUGGESTIVE
                         Optionally, specify the suggestive P threshold used for plots, associated regions and clump index

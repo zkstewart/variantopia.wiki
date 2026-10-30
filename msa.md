@@ -75,19 +75,23 @@ usage: variantopia.py msa plot stats [-h] [-v] -i MSAFILES [MSAFILES ...] -o OUT
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i MSAFILES [MSAFILES ...]
-                        Specify the location(s) of MSA FASTA file(s) to plot and/or directories containing MSA files which end with
-                        any of the indicated --suffix values
+                        Specify the location(s) of MSA FASTA file(s) to plot and/or directories containing MSA files which end
+                        with any of the indicated --suffix values
   -o OUTPUTFILENAME     Location to write output file
   -s {gc,mac,maf,gaprate,uniqueness}
                         Specify which statistic to plot
+
+optional arguments:
   --metadata METADATAGROUPS
                         If you are choosing to produce '-s uniqueness' statistics, you must provide a headerless two-column tab-
-                        separated file with a unique prefix (left) followed by its group number (1 or 2; or 0 to exclude sample from
-                        calculation)
+                        separated file with a unique prefix (left) followed by its group number (1 or 2; or 0 to exclude sample
+                        from calculation)
   --suffix SUFFIXES [SUFFIXES ...]
-                        Optionally, specify one or more suffixes to identify MSA files in any directories specified with -i; default
-                        is '.fa .fasta .fna .faa .fas'
+                        Optionally, specify one or more suffixes to identify MSA files in any directories specified with -i;
+                        default is '.fa .fasta .fna .faa .fas'
   --colour {viridis,Greys,GnBu,RdBu}
                         Optionally, specify the colour scheme to use for the plot; default is 'viridis'; refer to
                         https://matplotlib.org/stable/users/explain/colors/colormaps.html for examples
@@ -110,30 +114,42 @@ options:
 The `msa plot alignment` mode allows you to plot a visualisation of the sequence alignment using [pyMSAviz](https://github.com/moshi4/pyMSAviz) as its underlying foundation. Variantopia uses a hacky method to override its default visualisation of identity values (which is essentially equivalent to the `maf` value) for each column to show alternate statistics if requested.
 
 ```
-usage: variantopia.py msa plot alignment [-h] [-v] -i MSAFILES [MSAFILES ...] -o OUTPUTDIRECTORY -s {maf,gaprate,uniqueness} -f {png,pdf,svg} [--metadata METADATAGROUPS] [--domtblout DOMTBLOUTFILENAME]
-                                         [--annotarium ANNOTARIUMDIR] [--suffix SUFFIXES [SUFFIXES ...]] [--width WIDTH] [--height HEIGHT] [--wrap WRAPLENGTH]
+usage: variantopia.py msa plot alignment [-h] [-v] -i MSAFILES [MSAFILES ...] -o OUTPUTDIRECTORY -s {maf,gaprate,uniqueness}
+                                         -f {png,pdf,svg} [--metadata METADATAGROUPS] [--domtblout DOMTBLOUTFILENAME]
+                                         [--annotarium ANNOTARIUMDIR] [--suffix SUFFIXES [SUFFIXES ...]] [--width WIDTH]
+                                         [--height HEIGHT] [--wrap WRAPLENGTH]
 
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i MSAFILES [MSAFILES ...]
-                        Specify the location(s) of MSA FASTA file(s) to plot and/or directories containing MSA files which end with any of the indicated --suffix values
+                        Specify the location(s) of MSA FASTA file(s) to plot and/or directories containing MSA files which end
+                        with any of the indicated --suffix values
   -o OUTPUTDIRECTORY    Location to write output files
   -s {maf,gaprate,uniqueness}
                         Specify which statistic to plot
   -f {png,pdf,svg}      Specify what file type to produce
+
+optional arguments:
   --metadata METADATAGROUPS
-                        If you are choosing to produce '-s uniqueness' statistics, you must provide a headerless two-column tab-separated file with a unique prefix (left) followed by its group number (1 or
-                        2; or 0 to exclude sample from calculation)
+                        If you are choosing to produce '-s uniqueness' statistics, you must provide a headerless two-column tab-
+                        separated file with a unique prefix (left) followed by its group number (1 or 2; or 0 to exclude sample
+                        from calculation)
   --domtblout DOMTBLOUTFILENAME
-                        If you want to annotate domains atop the MSA visual, specify a HMMER3 domtblout file containing predictions for all sequences which might be located in any -i files.
+                        If you want to annotate domains atop the MSA visual, specify a HMMER3 domtblout file containing
+                        predictions for all sequences which might be located in any -i files.
   --annotarium ANNOTARIUMDIR
-                        If you specify --domtblout, you need to additionally indicate the location of the annotarium repository so variantopia can import necessary code
+                        If you specify --domtblout, you need to additionally indicate the location of the annotarium repository
+                        so variantopia can import necessary code
   --suffix SUFFIXES [SUFFIXES ...]
-                        Optionally, specify one or more suffixes to identify MSA files in any directories specified with -i; default is '.fa .fasta .fna .faa .fas'
+                        Optionally, specify one or more suffixes to identify MSA files in any directories specified with -i;
+                        default is '.fa .fasta .fna .faa .fas'
   --width WIDTH         Optionally, specify the output plot width (default=10)
   --height HEIGHT       Optionally, specify the output plot height (default=6)
-  --wrap WRAPLENGTH     Optionally, specify the length of residues to display as a single line before wrapping occurs onto a subsequent line (default=60)
+  --wrap WRAPLENGTH     Optionally, specify the length of residues to display as a single line before wrapping occurs onto a
+                        subsequent line (default=60)
 ```
 
 `-o` is used to indicate the directory to write one of more plotted outputs to. Note that each MSA file given to `-i` will be plotted as an individual output, unlike `msa plot stats` which collates them into a single plot.
@@ -151,36 +167,51 @@ options:
 The `msa report` mode allows you to input one or more multiple sequence alignments (MSAs) in FASTA format, and produces a report in tab-separated values (TSV) format of the location of variants.
 
 ```
-usage: variantopia.py msa report [-h] [-v] -i MSAFILES [MSAFILES ...] -f {per_variant,per_sequence} -o
-                                 OUTPUTFILENAME [--suffix SUFFIXES [SUFFIXES ...]] [--reportUntilStop]
+usage: variantopia.py msa report [-h] [-v] {per_variant,per_sequence} ...
+
+positional arguments:
+  {per_variant,per_sequence}
+    per_variant         Per-variant MSA report
+    per_sequence        Per-sequence MSA report
 
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
-  -i MSAFILES [MSAFILES ...]
-                        Specify the location(s) of MSA FASTA file(s) to plot and/or directories containing MSA
-                        files which end with any of the indicated --suffix values
-  -f {per_variant,per_sequence}
-                        Specify the format of the output report file(s)
-  -o OUTPUTFILENAME     Location to write output file
-  --suffix SUFFIXES [SUFFIXES ...]
-                        Optionally, specify one or more suffixes to identify MSA files in any directories
-                        specified with -i; default is '.fa .fasta .fna .faa .fas'
-  --reportUntilStop     Optionally provide this argument if you do not want to see variants reported for a
-                        sequence after a stop codon is encountered in that sequence (variants will be reported
-                        in other sequences if they don't encounter that stop codon)
 ```
 
 `-i` and `--suffix` operate identically to `msa plot` as described above.
 
 `-o` is used to indicate the location to write the plotted output to. You can call this whatever you want, but the file format will always be TSV, so you probably want to call it something like `file.tsv`
 
-`-f` allows you to choose one of two different formats for the report file, as are detailed under subheadings below.
+The report is produced in one of two formats, chosen by the sub command: `msa report per_variant` or `msa report per_sequence`. These take the same arguments, and their formats are detailed under subheadings below.
+
+```
+usage: variantopia.py msa report per_variant [-h] [-v] -i MSAFILES [MSAFILES ...] -o OUTPUTFILENAME
+                                             [--suffix SUFFIXES [SUFFIXES ...]] [--reportUntilStop]
+
+options:
+  -h, --help            show this help message and exit
+  -v, --version         show program's version number and exit
+
+required arguments:
+  -i MSAFILES [MSAFILES ...]
+                        Specify the location(s) of MSA FASTA file(s) to plot and/or directories containing MSA files which end
+                        with any of the indicated --suffix values
+  -o OUTPUTFILENAME     Location to write output file
+
+optional arguments:
+  --suffix SUFFIXES [SUFFIXES ...]
+                        Optionally, specify one or more suffixes to identify MSA files in any directories specified with -i;
+                        default is '.fa .fasta .fna .faa .fas'
+  --reportUntilStop     Optionally provide this argument if you do not want to see variants reported for a sequence after a stop
+                        codon is encountered in that sequence (variants will be reported in other sequences if they don't
+                        encounter that stop codon)
+```
 
 `--reportUntilStop` tweaks the behaviour of this mode to only report variants in a sequence up until a stop codon is reached; any following sequence and variants will not be reported. This can be helpful in case of premature stop codons as found in frameshift mutations, whereby your sequence, if not truncated after this point, may just report uninformative nonsense.
 
 ### per_variant format
-`-f per_variant` produces a table with format like:
+`msa report per_variant` produces a table with format like:
 
 ```
 +-------+-----------------+-------------------+-----------------+-------------------+
@@ -196,7 +227,7 @@ options:
 +-------+-----------------+-------------------+-----------------+-------------------+
 ```
 
-Note how this example contains the same information as in the example shown below for `-f per_sequence`, just in a format where each variant is a separate row. Genes which lack variants will not have any rows depicted in the file.
+Note how this example contains the same information as in the example shown below for `msa report per_sequence`, just in a format where each variant is a separate row. Genes which lack variants will not have any rows depicted in the file.
 
 The first `#gene` column contains the prefix of each FASTA file input.
 
@@ -209,7 +240,7 @@ The fourth `variant_residue` column indicates the observed variant; as described
 The fifth `seqs_with_variant` column indicates the sequence identifiers wherein this `variant_residue` was observed.
 
 ### per_sequence format
-`-f per_sequence` produces a table with format like:
+`msa report per_sequence` produces a table with format like:
 
 ```
 +-------+-------------+-----------------+
@@ -229,7 +260,7 @@ The fifth `seqs_with_variant` column indicates the sequence identifiers wherein 
 +-------+-------------+-----------------+
 ```
 
-Note how this example contains the same information as in the example shown above for `-f per_variant`, just in a different format where each sequence is a separate row. Sequences which lack variants will not have any rows depicted in the file.
+Note how this example contains the same information as in the example shown above for `msa report per_variant`, just in a different format where each sequence is a separate row. Sequences which lack variants will not have any rows depicted in the file.
 
 The first `#gene` column contains the prefix of each FASTA file input.
 

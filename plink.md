@@ -52,9 +52,13 @@ usage: variantopia.py plink qc [-h] [-v] -i PLINKPREFIX -if {pgen,bgen,bed} -o O
 options:
   -h, --help           show this help message and exit
   -v, --version        show program's version number and exit
+
+required arguments:
   -i PLINKPREFIX       Prefix of PLINK files
   -if {pgen,bgen,bed}  Specify the input PLINK file type
   -o OUTPUTDIRECTORY   Location to write output QC files
+
+optional arguments:
   --threads THREADS    Optionally, specify the number of threads to use with PLINK2 tasks; default == 1
   --mem MEMORY         Optionally, specify the amount of memory to use with PLINK2 tasks; default == '16Gb' (equivalent to
                        '16000Mb' or '16000000Kb')
@@ -84,10 +88,14 @@ usage: variantopia.py plink filter [-h] [-v] -i PLINKPREFIX -if {pgen,bgen,bed} 
 options:
   -h, --help           show this help message and exit
   -v, --version        show program's version number and exit
+
+required arguments:
   -i PLINKPREFIX       Prefix of PLINK files
   -if {pgen,bgen,bed}  Specify the input PLINK file type
   -o OUTPUTPREFIX      Prefix to write the filtered PLINK files to
   -of {pgen,bgen,bed}  Specify the output PLINK file type
+
+optional arguments:
   --nonfounders        Specify whether allele frequencies used for --maf filtering should be calculated with all samples being
                        treated as founders
   --remove REMOVEFILE  Optionally, provide a file listing samples to exclude (one IID per line, or FID and IID columns)
@@ -124,10 +132,14 @@ usage: variantopia.py plink prune [-h] [-v] -i PLINKPREFIX -if {pgen,bgen,bed} -
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i PLINKPREFIX        Prefix of PLINK files
   -if {pgen,bgen,bed}   Specify the input PLINK file type
   -o OUTPUTPREFIX       Prefix to write the pruned PLINK files to
   -of {pgen,bgen,bed}   Specify the output PLINK file type
+
+optional arguments:
   --nonfounders         Specify whether LD should be calculated with all samples being treated as founders; this also applies to
                         allele frequencies used for --maf filtering
   --remove REMOVEFILE   Optionally, provide a file listing samples to exclude (one IID per line, or FID and IID columns)
@@ -174,9 +186,13 @@ usage: variantopia.py plink pca [-h] [-v] -i PLINKPREFIX -if {pgen,bgen,bed} -o 
 options:
   -h, --help           show this help message and exit
   -v, --version        show program's version number and exit
+
+required arguments:
   -i PLINKPREFIX       Prefix of PLINK files
   -if {pgen,bgen,bed}  Specify the input PLINK file type
   -o OUTPUTDIRECTORY   Location to write PCA results and plots
+
+optional arguments:
   --nonfounders        Specify whether allele frequencies used to standardise genotypes should be calculated with all samples
                        being treated as founders
   --npcs NPCS          Optionally, specify the number of principal components to compute; default == 20
@@ -225,9 +241,13 @@ usage: variantopia.py plink king [-h] [-v] -i PLINKPREFIX -if {pgen,bgen,bed} -o
 options:
   -h, --help            show this help message and exit
   -v, --version         show program's version number and exit
+
+required arguments:
   -i PLINKPREFIX        Prefix of PLINK files
   -if {pgen,bgen,bed}   Specify the input PLINK file type
   -o OUTPUTDIRECTORY    Location to write kinship results, pedigree checks and plots
+
+optional arguments:
   --extract EXTRACTFILE
                         Optionally, restrict kinship estimation to the variants in a .pvar, .pvar.zst or .bim file (e.g., from
                         'plink prune') or a list of variant IDs; recommended unless the input is LD pruned
