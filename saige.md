@@ -124,7 +124,7 @@ options:
 | `<prefix>.<tag>.null.log` | The SAIGE null model log of each PC set |
 | `<prefix>.sparseGRM.mtx` | The sparse GRM, shared by all PC sets |
 
-The suggested PC set is the one with λ<sub>GC</sub> closest to 1, preferring fewer PCs on ties. It is a guide rather than a rule: you may prefer the same PC set across several related analyses so they remain comparable, or fewer PCs if a PC captures the trait locus itself (see [plink pca](plink#plink-pca)).
+The suggested PC set is the one with λ<sub>GC</sub> closest to 1, preferring fewer PCs on ties. It is a guide rather than a rule: you may prefer the same PC set across several related analyses so they remain comparable, or fewer PCs if a PC captures the trait locus itself (see [plink pca](plink#plink-pca)). See [Interpreting SAIGE outputs](Interpreting-SAIGE-outputs#pc-calibration-saige-calibrate) for more on reading the calibration table.
 
 ## saige gwas
 

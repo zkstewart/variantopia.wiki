@@ -205,6 +205,8 @@ options:
 
 A PC that is explained by family is capturing population structure, which is what GWAS covariates should adjust for. A PC whose loadings are concentrated in one genomic region is instead capturing a single locus (e.g., a large inversion, or the trait locus itself); adjusting for it can remove a true association.
 
+See [Interpreting PLINK outputs](Interpreting-PLINK-outputs#pca-plink-pca) for how to interpret the plots, summary table and loadings.
+
 `--nonfounders` uses all samples for the allele frequencies that standardise genotypes, as for `plink prune`.
 
 `--npcs` is the number of PCs to compute, and `--plotPCs` the number shown in the PC pairs and loadings plots.
@@ -252,3 +254,5 @@ options:
 A true parent-offspring pair should have a kinship of about 0.25 (the first-degree range is 0.177 to 0.354), and an IBS0 (the fraction of variants where the pair share no allele) of about 0. Pairs with a kinship below `--minKinship` are given a `FAIL` status in the pedigree check, along with the genotyped sample that is the best candidate parent (`BEST_CANDIDATE`, `BEST_KINSHIP`, `BEST_IBS0`). Genotyping errors from low-depth calls inflate IBS0 and deflate kinship, so the median kinship and IBS0 across all recorded pairs are also reported, as a baseline for what a true pair looks like in your data.
 
 In the heatmap, offspring should cluster with their siblings, and their recorded parents should form consistent blocks alongside those clusters if the pedigree is correct.
+
+See [Interpreting PLINK outputs](Interpreting-PLINK-outputs#king-plink-king) for the degrees of relationship, and what a failed pedigree check can mean.

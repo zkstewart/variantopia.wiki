@@ -1,11 +1,11 @@
 # Interpreting SAIGE outputs
 
-This page describes the output files of the [saige](saige) mode, with a focus on the summary files of [saige summarise](saige#saige-summarise). Throughout, `<prefix>` should be equal to the value used when running `plink filter -o <prefix>`.
+This page describes the output files of the [saige](saige) mode: the PC calibration of [saige calibrate](saige#saige-calibrate), and the association results of [saige gwas](saige#saige-gwas) along with their summary files from [saige summarise](saige#saige-summarise). Throughout, `<prefix>` should be equal to the value used when running `plink filter -o <prefix>`.
 
-A summary of a `saige gwas` run is written to a `summarise` subdirectory. If you ran `saige gwas -o saige/run1` then your output directory will look like below.
+A summary of a `saige gwas` run is written to a `summarise` subdirectory. If you ran `saige gwas -o saige/pc2` then your output directory will look like below.
 
 ```
-saige/run1/
+saige/pc2/                        # 'pc2' might tag your 'saige gwas --npcs 2' run
 ├── <prefix>.saige.txt            # association results of all tested variants
 ├── <prefix>.gwas.json            # the run's inputs and settings
 ├── <prefix>.pheno, .null.*, .sparseGRM.*
@@ -23,6 +23,58 @@ saige/run1/
     ├── <prefix>.lead_families.tsv
     └── <prefix>.lead_genes.tsv   # step 4: annotate (optional)
 ```
+
+## PC calibration (`saige calibrate`)
+
+[saige calibrate](saige#saige-calibrate) fits a null model with each candidate set of PC covariates, tests the LD-pruned variants with it, and writes one row per PC set to `<prefix>.pc_calibration.tsv`:
+
+| Column | Description |
+|---|---|
+| `TAG` | The PC set's name, as used for its null model log (e.g., `pc2` for the first 2 PCs) |
+| `COVARIATES` | The PCs in the set, or `none` |
+| `TAU` | The GRM variance component of the null model |
+| `LAMBDA_GC` | The genomic inflation factor of the pruned variants' association test |
+| `N_TESTED` | The number of pruned variants tested |
+| `N_P_LT_1E-5` | The number of pruned variants with P < 1 × 10<sup>-5</sup> |
+| `SUGGESTED` | `yes` for the suggested PC set, otherwise `no` |
+
+`<prefix>.pc_calibration.png` plots `LAMBDA_GC` and `TAU` for each PC set.
+
+### Choosing PCs with λ<sub>GC</sub>
+
+λ<sub>GC</sub> is the median association statistic (as a 1-df χ<sup>2</sup>) divided by its expected median under no association (0.455). Because it is a median, a few true associations barely move it; it instead measures whether the bulk of the test statistics is inflated. The pruned variants are approximately independent and most have no effect on the trait, so their λ<sub>GC</sub> should be close to 1 once structure is modelled correctly:
+
+- **λ<sub>GC</sub> above 1** means the statistics are inflated. Some sample structure that is correlated with the trait (e.g., families with different case rates, or sequencing batches) is not modelled by the GRM and covariates, and the test will give too many false positives.
+- **λ<sub>GC</sub> below 1** means the statistics are deflated, and the test is conservative. A little deflation is common in small or unbalanced studies, and is less harmful than inflation.
+
+The suggested PC set is the one with λ<sub>GC</sub> closest to 1, preferring fewer PCs on ties. It is worth reading the whole table rather than only that row, since the trend across PC sets is often more informative. For example, the calibration of a GWAS of 247 *Citrus* progeny from 7 related biparental families gave:
+
+| TAG | TAU | LAMBDA_GC | N_P_LT_1E-5 |
+|---|---|---|---|
+| pc0 | 1.35 | 0.982 | 16 |
+| pc1 | 1.32 | 0.972 | 11 |
+| pc2 | 1.15 | 1.005 | 19 |
+| pc5 | 1.00 | 1.049 | 25 |
+| pc10 | 0.74 | 1.123 | 32 |
+| pc15 | 0.37 | 1.211 | 73 |
+
+Here, the GRM alone already controls most of the family structure (λ<sub>GC</sub> 0.98 with no PCs), and 2 PCs bring λ<sub>GC</sub> to 1. Adding further PCs *raises* λ<sub>GC</sub> while tau falls. This is typical of family data: PCs are fixed effects that absorb family-level genetic differences which the GRM would otherwise model, leaving the remaining relatedness under-modelled and the statistics inflated. More PCs are therefore not always more conservative; when λ<sub>GC</sub> rises as tau falls, the extra PCs are doing harm.
+
+Other things to consider when choosing a PC set:
+
+- **What the PCs capture.** A PC that tracks a single genomic region rather than genome-wide structure (see [PCA](Interpreting-PLINK-outputs#pca-plink-pca)) can remove a true association if it is used as a covariate, especially if it is associated with the phenotype.
+- **Consistency.** Where several related analyses are run (e.g., the same samples against different reference genomes), using the same PC set for all keeps them comparable, even if it is not the suggested set for every one.
+- **Sensitivity.** Running the GWAS again with a larger PC set (e.g., up to the elbow of the [scree plot](Interpreting-PLINK-outputs#plots)) shows whether its main results depend on the choice.
+
+λ<sub>GC</sub> of the full set of variants tested by [saige gwas](saige#saige-gwas) is usually higher than that of the pruned variants, since the full set holds many variants in LD with any true locus. See [per-chromosome λ<sub>GC</sub>](#plots-and-regions-summarise-step-1) for how to interpret it.
+
+### `N_P_LT_1E-5`
+
+`N_P_LT_1E-5` counts the pruned variants with P < 1 × 10<sup>-5</sup>. It complements λ<sub>GC</sub> by describing the tail of the P value distribution rather than its median. With no associations, about `N_TESTED` × 10<sup>-5</sup> variants are expected to pass by chance (e.g., 10 spurious associations for a set of 10,000,000 variants tested).
+
+- **A count above the chance expectation at every PC set** usually reflects true associations. Pruning thins variants, but does not remove those near an associated locus, and in family data LD extends over megabases, so a strong locus is tagged by many pruned variants. In the example, the 16–19 variants at 0–2 PCs largely tag the trait's major locus.
+- **A count that drops sharply when a PC is added**, while λ<sub>GC</sub> barely changes, suggests that the PC captures an associated locus itself, rather than structure. That is, of course, bad; you are removing a real result by controlling the PC that describes it.
+- **A count that rises along with λ<sub>GC</sub>** (as at 10 and 15 PCs in the example) is a symptom of inflation, rather than of new associations. This is also bad; you are inducing spurious associations by controlling for too much variance in the data, which gives any unmodelled variance the opportunity to rise above the noise as a false signal.
 
 ## Association results (`<prefix>.saige.txt`)
 

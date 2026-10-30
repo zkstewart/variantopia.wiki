@@ -36,4 +36,8 @@
 	        * [msa](vcf#vcf-to-msa)
 	        * [plink](vcf#vcf-to-plink)
 * [Interpreting outputs](Interpreting-outputs)
+    * [PLINK](Interpreting-PLINK-outputs)
+	    * [PCA](Interpreting-PLINK-outputs#pca-plink-pca)
+	    * [KING](Interpreting-PLINK-outputs#king-plink-king)
     * [SAIGE](Interpreting-SAIGE-outputs)
+	    * [PC calibration](Interpreting-SAIGE-outputs#pc-calibration-saige-calibrate)
