@@ -33,6 +33,7 @@ See the following pages for details on each variantopia mode in order to run and
 
 - [bayescan](https://github.com/zkstewart/variantopia/wiki/bayescan)
 - [msa](https://github.com/zkstewart/variantopia/wiki/msa)
+- [pangenome](https://github.com/zkstewart/variantopia/wiki/pangenome)
 - [plink](https://github.com/zkstewart/variantopia/wiki/plink)
 - [saige](https://github.com/zkstewart/variantopia/wiki/saige)
 - [vcf](https://github.com/zkstewart/variantopia/wiki/vcf)
