@@ -17,6 +17,7 @@ saige/pc2/                        # 'pc2' might tag your 'saige gwas --npcs 2' r
     ├── <prefix>.chrom_lambda.tsv
     ├── <prefix>.regions.tsv
     ├── <prefix>.plot.log
+    ├── <prefix>.plot.sh          # re-makes the plots (e.g., as PDFs)
     ├── <prefix>.clumps           # step 2: clump
     ├── <prefix>.clumps.log
     ├── <prefix>.leads.tsv        # step 3: inspect
@@ -123,6 +124,8 @@ For a quantitative trait, `tau / (tau + tauResidual)` is the fraction of the tra
 - the suggestive threshold (dotted grey line), `--suggestive`.
 
 `<prefix>.qq.png` plots the observed against the expected -log<sub>10</sub>(P), with the genomic inflation factor (λ<sub>GC</sub>) in its subtitle (as also for the Manhattan plot). Points following the diagonal until a tail of associations is expected; a whole-curve departure from the diagonal suggests inflation from confounding, or (in family data with a large-effect locus) whole chromosomes dragged into association with that locus.
+
+`<prefix>.plot.sh` is a shell script that re-makes the plots, such as in PDF format (see [Re-making plots as PDFs](Interpreting-outputs#re-making-plots-as-pdfs)).
 
 `<prefix>.plot.log` records the number of variants plotted, λ<sub>GC</sub>, the minimum P, each threshold and the number of variants passing it, the range of per-chromosome λ<sub>GC</sub>, and the number of associated regions.
 

@@ -121,6 +121,7 @@ options:
 |---|---|
 | `<prefix>.pc_calibration.tsv` | One row per PC set: `TAG`, `COVARIATES`, `TAU` (the GRM variance component), `LAMBDA_GC`, `N_TESTED`, `N_P_LT_1E-5` and `SUGGESTED` |
 | `<prefix>.pc_calibration.png` | λ<sub>GC</sub> and tau for each PC set |
+| `<prefix>.pc_calibration.plot.sh` | A shell script that re-makes the plot, such as in PDF format (see [Re-making plots as PDFs](Interpreting-outputs#re-making-plots-as-pdfs)) |
 | `<prefix>.<tag>.null.log` | The SAIGE null model log of each PC set |
 | `<prefix>.sparseGRM.mtx` | The sparse GRM, shared by all PC sets |
 

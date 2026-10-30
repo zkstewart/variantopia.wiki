@@ -63,11 +63,11 @@ The [plink](plink) and [saige](saige) modes, and the [vcf to plink](vcf#vcf-to-p
 
 ## plink2 and R
 
-The `plink` and `vcf to plink` modes call upon [plink2](https://www.cog-genomics.org/plink/2.0/), and plotting within the `plink` and `saige` modes calls upon R with the packages optparse, data.table and ggplot2. These can be installed into your conda environment like:
+The `plink` and `vcf to plink` modes call upon [plink2](https://www.cog-genomics.org/plink/2.0/), and plotting within the `plink` and `saige` modes calls upon R with the packages optparse, data.table and ggplot2 (and png, to re-make the plots as PDFs). These can be installed into your conda environment like:
 
 ```
 conda install plink2 -y # bioconda
-conda install r-base r-optparse r-data.table r-ggplot2 -y # conda-forge
+conda install r-base r-optparse r-data.table r-ggplot2 r-png -y # conda-forge
 ```
 
 ## SAIGE

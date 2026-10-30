@@ -202,6 +202,8 @@ options:
 | `<prefix>.pca.pcs.png` | PC pairs (1 vs 2, 3 vs 4, ...) coloured by family and shaped by phenotype |
 | `<prefix>.pca.loadings.png` | The absolute SNP loading of each PC along the genome |
 | `<prefix>.pca.summary.tsv` | For each PC: its eigenvalue, % variance, R<sup>2</sup> explained by family, association with the phenotype, and how concentrated its loadings are |
+| `<prefix>.pca.plot.sh` | A shell script that re-makes the plots, such as in PDF format (see [Re-making plots as PDFs](Interpreting-outputs#re-making-plots-as-pdfs)) |
+| `<prefix>.pca.samples.psam` | The sample information used by the plots, kept for the shell script |
 
 A PC that is explained by family is capturing population structure, which is what GWAS covariates should adjust for. A PC whose loadings are concentrated in one genomic region is instead capturing a single locus (e.g., a large inversion, or the trait locus itself); adjusting for it can remove a true association.
 
@@ -250,6 +252,8 @@ options:
 | `<prefix>.king.kin0` | PLINK2's kinship table of all sample pairs |
 | `<prefix>.king.pedigree_check.tsv` | One row per recorded parent-offspring pair |
 | `<prefix>.king.heatmap.png` | A hierarchically clustered heatmap of kinship, with each sample's recorded parents alongside |
+| `<prefix>.king.plot.sh` | A shell script that re-makes the heatmap, such as in PDF format (see [Re-making plots as PDFs](Interpreting-outputs#re-making-plots-as-pdfs)) |
+| `<prefix>.king.samples.psam` | The sample information used by the pedigree check and heatmap, kept for the shell script |
 
 A true parent-offspring pair should have a kinship of about 0.25 (the first-degree range is 0.177 to 0.354), and an IBS0 (the fraction of variants where the pair share no allele) of about 0. Pairs with a kinship below `--minKinship` are given a `FAIL` status in the pedigree check, along with the genotyped sample that is the best candidate parent (`BEST_CANDIDATE`, `BEST_KINSHIP`, `BEST_IBS0`). Genotyping errors from low-depth calls inflate IBS0 and deflate kinship, so the median kinship and IBS0 across all recorded pairs are also reported, as a baseline for what a true pair looks like in your data.
 
