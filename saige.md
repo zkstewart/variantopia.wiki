@@ -274,7 +274,7 @@ options:
 
 Results are written to the `summarise` subdirectory of the `-i` directory, so that each GWAS keeps its summary alongside it. There are four steps:
 
-1. **plot**: Manhattan and QQ plots, a table of the top `--topN` variants, and the associated regions (runs of variants with P < `--suggestive`, merged when within `--regionGap` bp). The plots show the Bonferroni threshold (0.05 divided by the number of variants tested), a less conservative threshold of 0.05 divided by the number of LD-pruned (GRM) variants (an estimate of the effective number of independent tests, M<sub>eff</sub>), and the suggestive threshold.
+1. **plot**: Manhattan and QQ plots, a table of the top `--topN` variants, λ<sub>GC</sub> for each chromosome, and the associated regions (runs of variants with P < `--suggestive`, merged when within `--regionGap` bp). The plots show the Bonferroni threshold (0.05 divided by the number of variants tested), a less conservative threshold of 0.05 divided by the number of LD-pruned (GRM) variants (an estimate of the effective number of independent tests, M<sub>eff</sub>), and the suggestive threshold.
 2. **clump**: LD clumping of associated variants into independent loci with PLINK2 `--clump`. Index variants have P < `--suggestive`, and other variants with P < `--clumpP2` within `--clumpKb` kb join an index variant's clump if their r<sup>2</sup> with it is at least `--clumpR2`. LD is computed from the samples in the null model, treating them all as founders.
 3. **inspect**: an inspection of each lead variant of the regions and clumps, to help tell real associations from artefacts:
     - the direction of its effect, and the phenotypes of carriers and non-carriers of its effect allele;

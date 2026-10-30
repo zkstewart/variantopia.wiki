@@ -16,48 +16,33 @@ conda config --add channels conda-forge
 conda config --set channel_priority strict
 ```
 
-Now, run the below command to set up a new environment for running variantopia.
+Now, run the below commands to set up a new environment for running variantopia.
 
 ```
-conda create -n variantopia python -y
+conda create -n variantopia -c conda-forge -c bioconda \
+    python biopython numpy pandas matplotlib plotly pycirclize scipy zlib xz \
+    tabix bcftools pymsaviz -y
+
 conda activate variantopia
-```
 
-For now, we just want a blank environment containing Python. We will build on this shortly.
-
-# Validating Python installation
-
-At this point you should have a working Python installation. In your command terminal, if you enter:
-
-`python --version`
-
-You should see some message akin to:
-
-`Python 3.X.X`
-
-You should make sure your Python version is `3.11` or higher, as variantopia has not been validated to be compatible with older versions.
-
-# Installing Python prerequisites
-
-The next step is to install the Python packages as listed [on the main README page](https://github.com/zkstewart/variantopia?tab=readme-ov-file#prerequisites). The below command should do this all automatically.
-
-```
-conda install biopython numpy pandas matplotlib plotly -y # conda-forge
-conda install tabix bcftools -y # bioconda
 pip install cyvcf2
 pip install setuptools
 pip install ncls
 ```
+
+This will obtain the Python packages and external programs as listed [on the main README page](https://github.com/zkstewart/variantopia?tab=readme-ov-file#prerequisites).
 
 # Obtaining variantopia
 
 Now that you have an environment ready to run variantopia, we need to obtain the software. You can do that by going to a location you'd like to store variantopia's code, then cloning the repository like:
 
 ```
-git clone https://github.com/zkstewart/variantopia.git
+git clone --recurse-submodules https://github.com/zkstewart/variantopia.git
 ```
 
 As a collection of Python scripts, you do not need to compile the software.
+
+Note that `--recurse-submodules` will obtain a version of the [SAIGE](https://github.com/saigegit/SAIGE) software as an embedded repository within variantopia. This can be left alone unless you want to use the `saige` mode of variantopia; if so, you will need to configure it [as detailed below](#saige)
 
 # Validating variantopia installation
 
@@ -85,24 +70,17 @@ conda install plink2 -y # bioconda
 conda install r-base r-optparse r-data.table r-ggplot2 -y # conda-forge
 ```
 
-If you would prefer to keep these in separate environments, you can instead give their locations to variantopia with `--plink2` and `--rscript`.
-
 ## SAIGE
 
-The `saige` modes run [SAIGE](https://github.com/saigegit/SAIGE); if you use them, please cite SAIGE. variantopia pins a compatible SAIGE version as a git submodule at `external/SAIGE`, which is not downloaded by a plain clone. Obtain it by cloning with `--recurse-submodules`:
+variantopia pins a compatible SAIGE version as a git submodule at `external/SAIGE`, which is not downloaded by a plain clone. Obtain it by cloning with `--recurse-submodules` as [exampled above](#obtaining-variantopia). If you forgot to do this, and just obtained a plain clone of variantopia, you can fix this by entering the variantopia repository and running:
 
 ```
-git clone --recurse-submodules https://github.com/zkstewart/variantopia.git
-```
-
-or within an existing clone:
-
-```
-cd variantopia
 git submodule update --init external/SAIGE
 ```
 
-The SAIGE R package must also be installed, at the same version as the submodule. SAIGE provides a [pixi](https://pixi.sh/) environment for this (see its `pixi.toml` and `docker/Dockerfile`). If that environment is built within `external/SAIGE`, variantopia finds its Rscript automatically. Otherwise, specify an Rscript with SAIGE installed using `--saigeRscript`, or another SAIGE checkout using `--saigeDir`. variantopia checks that the installed SAIGE package version matches the SAIGE scripts it runs.
+Even if you have SAIGE installed elsewhere, to ensure compatibility with variantopia, you should setup the SAIGE that comes packaged with variantopia. This will let variantopia automatically find SAIGE without you needing to specify its location using command-line arguments such as `--saigeRscript` or `--saigeDir`.
+
+To perform this installation, refer to the [pixi installation instructructions](https://saigegit.github.io/SAIGE-doc/docs/Installation_pixi.html) that are part of the SAIGE documentation. You should skip the first 'Download the SAIGE package from github' as you will be using the SAIGE package embedded within variantopia. The remaining steps from the installation of `pixi` through to the SAIGE package installation with `pixi run R CMD INSTALL .` will satisfy variantopia's requirements.
 
 ## annotarium
 

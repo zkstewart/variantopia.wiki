@@ -1,11 +1,11 @@
 # Interpreting SAIGE outputs
 
-This page describes the output files of the [saige](saige) mode, with a focus on the summary files of [saige summarise](saige#saige-summarise). Throughout, `<prefix>` is the base name of the tested fileset (e.g., `prefix.qc` for `-i prefix.qc`).
+This page describes the output files of the [saige](saige) mode, with a focus on the summary files of [saige summarise](saige#saige-summarise). Throughout, `<prefix>` should be equal to the value used when running `plink filter -o <prefix>`.
 
-A summary of a `saige gwas` run is written to its `summarise` subdirectory:
+A summary of a `saige gwas` run is written to a `summarise` subdirectory. If you ran `saige gwas -o saige/run1` then your output directory will look like below.
 
 ```
-saige/pc2/
+saige/run1/
 ├── <prefix>.saige.txt            # association results of all tested variants
 ├── <prefix>.gwas.json            # the run's inputs and settings
 ├── <prefix>.pheno, .null.*, .sparseGRM.*
@@ -14,6 +14,7 @@ saige/pc2/
     ├── <prefix>.manhattan.png    # step 1: plot
     ├── <prefix>.qq.png
     ├── <prefix>.top_hits.tsv
+    ├── <prefix>.chrom_lambda.tsv
     ├── <prefix>.regions.tsv
     ├── <prefix>.plot.log
     ├── <prefix>.clumps           # step 2: clump
@@ -23,26 +24,28 @@ saige/pc2/
     └── <prefix>.lead_genes.tsv   # step 4: annotate (optional)
 ```
 
-All tables are tab-separated, with a header row. Missing or inapplicable values are written as `.`.
-
 ## Association results (`<prefix>.saige.txt`)
 
-These are SAIGE's single-variant results, merged across chromosomes. See the [SAIGE documentation](https://saigegit.github.io/SAIGE-doc/docs/single_step2.html) for a full description. The key columns are:
+These are SAIGE's single-variant test results. See the [SAIGE documentation](https://saigegit.github.io/SAIGE-doc/docs/single_step2.html) for a full description. The key columns are:
 
 | Column | Description |
 |---|---|
 | `CHR`, `POS`, `MarkerID` | The variant's location and ID |
 | `Allele1`, `Allele2` | The REF and ALT alleles; `Allele2` is the *effect allele* that `BETA` and `AF_Allele2` refer to |
-| `AC_Allele2`, `AF_Allele2` | The effect allele's count and frequency among the samples in the model |
+| `AC_Allele2`, `AF_Allele2` | The effect allele count (AC) and allele frequency (AF) among the samples in the model |
 | `MissingRate` | The fraction of samples with a missing genotype |
-| `BETA`, `SE` | The effect size of each copy of the effect allele (log odds ratio for a binary trait; trait units, or inverse normal transformed units, for a quantitative trait), and its standard error |
+| `BETA`, `SE` | The effect size of each copy of the effect allele (log odds ratio for a binary trait; trait units, or inverse normal transformed units, for a quantitative trait), and its standard error (SE) |
 | `p.value` | The association P value |
 
-Binary traits also have `AF_case` and `AF_ctrl` (the effect allele's frequency in cases and controls), `N_case` and `N_ctrl`, and the counts of homozygous and heterozygous carriers in each. `Is.SPA` indicates whether the saddlepoint approximation was used, and `p.value.NA` is the P value without it. Quantitative traits instead have `N`, the number of samples tested.
+Binary traits also have `AF_case` and `AF_ctrl` which indicate the effect allele's frequency in cases and controls. Herein, case and control refers to the originally encoded phenotypes within the `*.fam` file used by PLINK2. Segregating variants should have a higher allele frequency (AF) in one group relative to the other.
+
+`N_case` and `N_ctrl` describe the number of samples that belong to either case or control group, which were genotyped at this variant position. The number of each group that were homozygous or heterozygous for this variant are then given as e.g., `N_case_hom` and `N_case_het`.
+
+`Is.SPA` indicates whether the saddlepoint approximation was used, and `p.value.NA` is the P value without it. Quantitative traits instead have `N`, the number of samples tested.
 
 ## Run record (`<prefix>.gwas.json`)
 
-A JSON record of the run, written by `saige gwas` and read by `saige summarise`:
+A JSON record of the run, written by `saige gwas` and read by `saige summarise`. **This is primarily a technical detail for enabling program resume behaviour across analysis steps, so us humans don't need to think about this too much.**
 
 | Field | Description |
 |---|---|
@@ -69,9 +72,20 @@ For a quantitative trait, `tau / (tau + tauResidual)` is the fraction of the tra
 
 `<prefix>.qq.png` plots the observed against the expected -log<sub>10</sub>(P), with the genomic inflation factor (λ<sub>GC</sub>) in its subtitle (as also for the Manhattan plot). Points following the diagonal until a tail of associations is expected; a whole-curve departure from the diagonal suggests inflation from confounding, or (in family data with a large-effect locus) whole chromosomes dragged into association with that locus.
 
-`<prefix>.plot.log` records the number of variants plotted, λ<sub>GC</sub>, the minimum P, each threshold and the number of variants passing it, and the number of associated regions.
+`<prefix>.plot.log` records the number of variants plotted, λ<sub>GC</sub>, the minimum P, each threshold and the number of variants passing it, the range of per-chromosome λ<sub>GC</sub>, and the number of associated regions.
 
 `<prefix>.top_hits.tsv` lists the `--topN` variants with the smallest P values, as `ID`, `CHR`, `POS` and `P`.
+
+`<prefix>.chrom_lambda.tsv` breaks the genome-wide λ<sub>GC</sub> down by chromosome, to help tell apart the two causes of an inflated λ<sub>GC</sub>. Inflation from confounding (e.g., under-modelled population structure) raises λ<sub>GC</sub> on every chromosome. In family data, a large-effect locus instead drags whole chromosome segments into association, as offspring inherit long haplotypes; this raises λ<sub>GC</sub> on the locus's own chromosome (and on any chromosome holding other loci or variants linked to it), while the others stay near 1. It is then expected that λ<sub>GC</sub> of the full variant set exceeds that of [saige calibrate](saige#saige-calibrate), and a GWAS conditioned on the locus's lead variant (with `--covarSNPs`) should bring its chromosome's λ<sub>GC</sub> back down. λ<sub>GC</sub> is noisy for chromosomes (or contigs) with few variants.
+
+| Column | Description |
+|---|---|
+| `CHR` | The chromosome |
+| `N_VARIANTS` | The number of variants tested on it |
+| `LAMBDA_GC` | The chromosome's λ<sub>GC</sub> |
+| `MIN_P` | Its smallest P value |
+| `N_SIG` | The number of its variants passing the Bonferroni threshold |
+| `N_SUGGESTIVE` | The number of its variants passing the suggestive threshold |
 
 `<prefix>.regions.tsv` lists the associated regions. In family-based populations, LD from few meioses spreads an association across Mb-scale blocks, so suggestive variants are summarised as regions in which consecutive variants with P < `--suggestive` lie within `--regionGap` bp of each other. Regions are sorted by their lead P value:
 
@@ -100,7 +114,9 @@ Unlike regions, which are defined by position alone, clumps are defined by LD wi
 
 ## Lead variant inspection (summarise step 3)
 
-The lead variants are the lead variants of the regions and the index variants of the clumps, sorted by P value. Many will be the same variant; their `SOURCE` is then `region+clump`. Each is inspected for evidence that helps tell a real association from an artefact. None of these values is a verdict on its own: they are flags that point to the leads that deserve closer inspection.
+The lead variant of a region and/or the index variant of clump are described within this file, sorted by P value. In many cases, a region's lead variant will also be the index variant of a clump; in such cases, their `SOURCE` is described as `region+clump`.
+
+Each variant is inspected for evidence that helps tell a real association from an artefact. This requires manual inspection to determine, so consider the data detaild in this file as flags for indicating lead/index variants that deserve closer inspection.
 
 ### `<prefix>.leads.tsv`
 
@@ -130,7 +146,7 @@ A real locus is usually supported by many variants: those in LD with its causal 
 
 #### Mendelian errors
 
-Where a family's parents are genotyped, an offspring's genotype must be one its parents could transmit (e.g., the offspring of two homozygous parents must all have the same genotype). A parent without genotypes is assumed able to transmit either allele. A small number of errors is expected from genotyping errors at a single site. A large fraction (e.g., more than 5% of `MENDEL_TESTED`) suggests that the variant's genotype calls are unreliable. Common causes are a parent's genotype being miscalled, hemizygosity (a deletion on one haplotype, making heterozygotes appear homozygous), presence-absence variation, or reads from a paralogous sequence being mapped to the variant. These can still produce a real association signal (e.g., a lead tagging a structural variant at the causal locus), but the lead's genotypes should then not be taken at face value.
+Where a family's parents are genotyped, an offspring's genotype must be one its parents could transmit (e.g., the offspring of two homozygous parents must all have the same heterozygous genotype). A parent without genotypes is assumed to be capable of transmitting either allele; in other words, no sex-linking or other genetic edge cases are considered. A small number of errors is expected from genotyping errors at a single site. A large fraction (e.g., more than 5% of `MENDEL_TESTED`) suggests that the variant's genotype calls are unreliable. Common causes are a parent's genotype being miscalled, hemizygosity (a deletion on one haplotype, making heterozygotes appear homozygous), presence-absence variation, or reads from a paralogous sequence being mapped to the variant. These can still produce a real association signal (e.g., a lead tagging a structural variant at the causal locus), but the lead's genotypes should then not be taken at face value.
 
 #### Linked leads
 
@@ -142,8 +158,8 @@ For each lead, the stronger lead on another chromosome with the highest r<sup>2<
 
 | Column | Description |
 |---|---|
-| `LINK_STATUS` | `top` for the strongest lead; `independent` if its strongest r<sup>2</sup> is not unusual; `linked` if it is (see below), and its chain of links leads to another chromosome; `own-chromosome` if it is, but its chain of links leads back to its own chromosome; `monomorphic` if it has no variation in the samples tested |
-| `LINKED_TO` | The stronger lead with the highest r<sup>2</sup> |
+| `LINK_STATUS` | `top` for the strongest lead; `independent` if its strongest r<sup>2</sup> is not unusual; `linked` if it is unusual (see below), and its chain of links leads to another chromosome; `own-chromosome` if it is unusual, but its chain of links leads back to its own chromosome; `monomorphic` if it has no variation in the samples tested |
+| `LINKED_TO` | The stronger lead with the highest r<sup>2</sup>; in the simplest scenario, the variant this is *linked to* should be the **actual** variant to focus on, with the variant of this table row being a 'ghost' variant |
 | `LINK_ROOT` | The first lead in the chain of links (`LINKED_TO`, then its `LINKED_TO`, and so on) that is not itself linked: the locus this lead appears to be a ghost of |
 | `LINK_R`, `LINK_R2` | The correlation, and r<sup>2</sup>, between the two leads' effect allele dosages |
 | `LINK_EMPIRICAL_P` | The fraction of the null distribution with an r<sup>2</sup> at least as high |
@@ -165,20 +181,24 @@ One row per lead variant and family (samples with the same FID, or the same pare
 |---|---|
 | `LEAD_ID`, `FID` | The lead variant and family |
 | `N` | The number of the family's samples in the model |
-| **Binary traits:** `N_CASES` | The number of them that are cases |
-| **Quantitative traits:** `MEAN` | Their mean phenotype |
+| **Binary traits:** `N_CASES` | The number of samples that are cases |
+| **Quantitative traits:** `MEAN` | The mean phenotype of samples that are cases |
 | `N_CARRIERS` | The number carrying the effect allele |
 | **Binary traits:** `CARRIER_CASES`, `CARRIER_CASE_RATE`, `NONCARRIER_CASE_RATE` | The number of carriers that are cases, and the fraction of carriers and of non-carriers that are cases |
 | **Quantitative traits:** `CARRIER_MEAN`, `NONCARRIER_MEAN` | The mean phenotype of carriers and non-carriers |
 | `PAT`, `MAT` | The family's parents: the most common pair of recorded parents among its samples |
 | `PAT_GENOTYPE`, `MAT_GENOTYPE` | The parents' effect allele dosages (0, 1 or 2), if they are genotyped |
 | `ORIGIN` | The parent(s) carrying the effect allele; `none` if neither carries it; or, if only one parent is genotyped and it does not carry it while offspring do, the other parent suffixed with `(inferred)` |
-| `LINEAGE` | For each carrying parent, its effect allele traced back through its own genotyped parents that carry it (e.g., `16Q024<07C004`, meaning that 16Q024 inherited it from 07C004); where both of a sample's parents carry it, the chain ends with both (e.g., `<PAT|MAT`) |
+| `LINEAGE` | For each carrying parent, its effect allele traced back through its own genotyped parents that carry it (e.g., `plantA<plantB`, meaning that plantA inherited it from plantB); where both of a sample's parents carry it, the chain ends with both (e.g., `<PAT\|MAT`) |
 | `MENDEL_ERRORS`, `MENDEL_TESTED` | As in `leads.tsv`, for the family's offspring of its parents |
 
 The parent columns are `.` if no family has a genotyped parent.
 
-Comparing families helps to interpret a lead. A real effect should be seen within families: carriers and non-carriers of the same family should differ in their phenotype in the direction of the effect. An association driven by only one or two families, or one that disappears within families, may instead reflect differences between families. A lead whose effect allele comes from one parent in some families, but whose effect is only seen in those families, may tag a haplotype of that parent rather than being causal itself.
+Comparing families helps to interpret a lead. A real effect should be seen within families: carriers and non-carriers of the same family should differ in their phenotype in the direction of the effect. An association driven by only one or two families, or one that disappears within families, may instead reflect differences between families.
+
+A lead whose effect allele comes from one parent in some families, but whose effect is only seen in those families, may merely tag a haplotype of that parent rather than being causal itself. Alternatively, it may reflect a haplotype of the parent whose inheritance *is causal*.
+
+In short: there is a lot of data here which can be used to explain why a variant may or may not be important, and it requires careful interpretation.
 
 ## Lead variant genes (summarise step 4)
 
@@ -199,7 +219,7 @@ In family data, an associated region often spans Mb and holds many genes, so the
 
 ## Summary settings (`<prefix>.summary.json`)
 
-A JSON record of the summary's settings, used when `saige summarise` is re-run (see [Re-running a summary](saige#re-running-a-summary)):
+A JSON record of the summary's settings, used when `saige summarise` is re-run (see [Re-running a summary](saige#re-running-a-summary)). **As with the other `.json` this is not necessarily for human interpretation, and is used to enable program behaviour.**
 
 - `options`: the settings of the latest summary. Annotation file locations are recorded relative to the `summarise` directory.
 - `steps`: for each step that has run, its `params` (the settings it depends on, including the variantopia version and the record of the results file), its `outputs`, and for the inspect step, its `results` (the size and quantiles of the null r<sup>2</sup> distribution, and the numbers of leads linked and with Mendelian errors).
