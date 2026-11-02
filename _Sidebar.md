@@ -25,6 +25,7 @@
 	    * [calibrate](saige#saige-calibrate)
 	    * [gwas](saige#saige-gwas)
 	    * [summarise](saige#saige-summarise)
+	    * [Testing CNVs](saige#testing-cnvs-and-other-non-snp-markers)
     * [vcf](vcf)
 	    * [copynum](vcf#vcf-copynum)
 	        * [plot](vcf#vcf-copynum-plot)

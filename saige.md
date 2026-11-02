@@ -294,7 +294,7 @@ Results are written to the `summarise` subdirectory of the `-i` directory, so th
     - the families its effect allele is carried in;
     - where parents are genotyped in the fileset, which parent each family's effect allele comes from, how it was inherited from earlier generations, and the number of offspring whose genotypes are impossible given their parents' (Mendelian errors). Families without genotyped parents, or a fileset without parents, are reported without these;
     - its local support: the number of tested and suggestive variants within `--supportKb` kb. A real locus is usually supported by many variants in LD with each other, while an isolated "tower" of one or two variants is suspicious;
-    - whether it is in LD with a stronger lead variant on another chromosome. Variants on different chromosomes should be unlinked, so strong LD between them suggests that one is a "ghost" of the other, such as from reads of one locus mis-mapped to paralogous or rearranged sequence elsewhere in the reference genome. This is judged against the r<sup>2</sup> between 2,000 randomly selected LD-pruned variants on different chromosomes (in the samples of the null model), which describes how much LD unlinked variants share in your samples (e.g., because of family structure). With `--linkR2 auto` (the default), a lead is flagged as linked if its strongest r<sup>2</sup> with a stronger lead is greater than expected from that distribution (an empirical P < 0.05 after Bonferroni adjustment for the number of stronger leads compared). Giving a number instead flags leads whose r<sup>2</sup> is at least that.
+    - whether it is in LD with a stronger lead variant on another chromosome. Variants on different chromosomes should be unlinked, so strong LD between them suggests that one is a "ghost" of the other, such as from reads of one locus mis-mapped to paralogous or rearranged sequence elsewhere in the reference genome. This is judged against the r<sup>2</sup> between 2,000 randomly selected LD-pruned variants on different chromosomes (in the samples of the null model), which describes how much LD unlinked variants share in your samples (e.g., because of family structure). If most of the LD-pruned variants were not tested (e.g., when [testing CNVs](#testing-cnvs-and-other-non-snp-markers) with a SNP GRM), the 2,000 variants are drawn from the tested variants instead. With `--linkR2 auto` (the default), a lead is flagged as linked if its strongest r<sup>2</sup> with a stronger lead is greater than expected from that distribution (an empirical P < 0.05 after Bonferroni adjustment for the number of stronger leads compared). Giving a number instead flags leads whose r<sup>2</sup> is at least that.
 4. **annotate**: optionally, the genes near each lead variant, if a GFF3 of gene models is given with `--gff3`. Genes within `--radius` bp of a lead are listed, and named by an annotable (as produced by [annotarium](https://github.com/zkstewart/annotarium)) if given with `--annotable`. The GFF3's sequence IDs are related to the GWAS chromosome names by a `--chromMap` file, in the same format as [vcf to plink](vcf#vcf-to-plink) (GFF3 sequence ID on the left, GWAS chromosome on the right); it is not needed if they are the same. `--annotateP` limits the annotation to leads with P below a threshold. The [annotarium](https://github.com/zkstewart/annotarium) repository must be available, and its location given with `--annotarium`.
 
 The output of each step is described in [Interpreting SAIGE outputs](Interpreting-SAIGE-outputs).
@@ -313,3 +313,56 @@ python variantopia.py saige summarise -i saige/pc2 --gff3 genes.gff3 --annotable
 ```
 
 which re-runs only the annotation step. A setting given in an earlier summary can be changed by giving it again, but not cleared; delete `<prefix>.summary.json` to start a summary afresh.
+
+## Testing CNVs and other non-SNP markers
+
+`saige gwas` tests the variants of `-i`, but takes the relatedness and population structure of the null model from `-g` (the GRM) and `-e` (the PCs). These don't need to be the same kind of marker. This makes it possible to test markers other than SNPs, such as copy number variant (CNV) calls, presence-absence variation, or read depth in genomic windows, against a null model built from SNPs. variantopia doesn't create these markers itself, but will test them if they are given as a VCF that PLINK2 accepts.
+
+### Preparing the markers
+
+Each marker is written as a biallelic pseudo-variant whose genotype stands in for an ordered class. For example, a CNV call of loss, normal or gain can be written as `0/0`, `0/1` or `1/1`, so that the tested dosage (0, 1 or 2) rises with copy number. A minimal VCF of one 1 kb window might look like:
+
+```
+##fileformat=VCFv4.2
+##contig=<ID=chr1>
+##ALT=<ID=CNV,Description="Copy number variable window">
+##INFO=<ID=END,Number=1,Type=Integer,Description="End position of the window">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Copy number class: 0/0=loss, 0/1=normal, 1/1=gain">
+#CHROM  POS   ID              REF  ALT    QUAL  FILTER  INFO      FORMAT  sample1  sample2  sample3
+chr1    1001  chr1:1001-2000  N    <CNV>  .     PASS    END=2000  GT      0/1      0/0      1/1
+```
+
+When preparing the markers:
+
+- give each marker a unique ID (e.g., `chrom:start-end`), since the summary identifies variants by their ID;
+- remove markers that have the same class in every sample, as they can't be tested;
+- remove markers where very few samples differ from the most common class. The usual frequency filters don't work on these markers (see [Limitations](#limitations)), so this has to be done when preparing them;
+- sort and index the VCF (e.g., with `bcftools sort` then `tabix`).
+
+### Running the analysis
+
+Convert the markers with [vcf to plink](vcf#vcf-to-plink), giving the same `.fam`, `--sampleMap` and `--chromMap` as for the SNPs, so that the sample IDs, pedigree and phenotype match the SNP filesets. Filter them with [plink filter](plink#plink-filter), but don't give `--snpsOnly`, as it would remove symbolic alleles like `<CNV>`. Then test them with the SNP GRM and PCs:
+
+```
+python variantopia.py saige gwas -i cnv.filtered -if pgen -g prefix.pruned -gf pgen -e pca/prefix.pruned.pca.eigenvec -o saige_cnv/pc2 --npcs 2
+python variantopia.py saige summarise -i saige_cnv/pc2
+```
+
+Use the number of PCs chosen by `saige calibrate` for the SNPs. Don't run [plink prune](plink#plink-prune), [plink pca](plink#plink-pca), [plink king](plink#plink-king) or `saige calibrate` on the markers themselves. Neighbouring markers are often strongly correlated (e.g., adjacent windows spanning one CNV), so a few large events would dominate the GRM and PCs, and the pseudo-genotypes make kinship estimates meaningless (see below).
+
+### Limitations
+
+Testing markers this way is a useful screen, but the methods were designed for SNP genotypes, and several of their assumptions don't hold for pseudo-genotypes. Keep these in mind when interpreting the results:
+
+- **The test assumes a steady trend across classes.** SAIGE fits an additive model to the dosage, so it tests whether the phenotype changes steadily from loss to normal to gain. A trait affected by only one kind of event (e.g., only losses), or by any departure from normal (e.g., both losses and gains), is detected with less power, or not at all. If this matters, encode a separate marker set for each kind of event (e.g., loss as `1/1` and not loss as `0/0`) and test each one.
+- **The commonest class looks heterozygous.** In the example encoding, most samples are `0/1` at most markers. As a result:
+    - allele frequencies are meaningless. A marker where nearly every sample is normal has an allele frequency near 0.5 and a high minor allele count, so `--minMAF` and `--minMAC` won't remove rare events;
+    - heterozygosity, Hardy-Weinberg tests and KING kinship don't apply;
+    - in the [lead variant inspection](Interpreting-SAIGE-outputs#prefixleadstsv), the allele frequency, carrier and carrier family columns describe the dosage rather than the event. The `MENDEL_ERRORS` and parental origin columns assume that the classes are inherited like diploid alleles, which they aren't (e.g., two normal parents can have offspring with a loss), so they should be ignored.
+- **The M<sub>eff</sub> threshold doesn't apply.** It is 0.05 divided by the number of LD-pruned (GRM) variants, which estimates the number of independent tests among the SNPs, not among the tested markers. The Bonferroni threshold (0.05 divided by the number of markers tested) is still valid, but conservative when neighbouring markers are correlated.
+- **The null model was calibrated on SNPs.** SAIGE's variance ratio is estimated from the GRM's variants. Markers whose dosages are distributed very differently (e.g., nearly all one class) may be less well calibrated, so check the QQ plot and λ<sub>GC</sub> of the results.
+- **Resolution is limited by the marker.** A window-based marker is reported at its start position, but covers its whole window. A single event usually spans many correlated windows, so associations form broad peaks. When looking for candidate genes, allow for the window length and the extent of the event, not just the lead's position.
+- **Calls depend on read depth.** Depth-based calls are affected by mapping quality, GC content, collapsed repeats and reads mis-mapped from paralogous sequence. These artefacts can be shared by many samples and correlated across chromosomes. The [linked leads](Interpreting-SAIGE-outputs#linked-leads) check helps to spot them; its null distribution is drawn from the tested markers when they aren't in the GRM.
+- **Events are relative to the reference genome.** Losses and gains are called against the sequence the reads were mapped to, so sequence missing from the reference (e.g., an insertion carried by some samples) can't be seen.
+
+Associations found this way are best treated as leads, to be confirmed by the SNP results (e.g., a CNV peak overlapping a SNP peak) or by validating the event directly.
