@@ -45,9 +45,9 @@ The `pangenome paint` mode infers, for each progeny, which haplotype of each par
 
 ```
 usage: variantopia.py pangenome paint [-h] [-v] -i VCFFILE -p PARENTS PARENTS -r REFERENCE -o OUTPUTFILENAME
-                                      [--rate RECOMBINATIONRATE] [--error ERRORRATE] [--minGQ MINGQ]
-                                      [--maxSiteError MAXSITEERROR] [--minBlock MINBLOCKSIZE] [--minMarkers MINMARKERS]
-                                      [--phaseShared PHASESHARED]
+                                      [--refHap REFERENCEHAPLOTYPE] [--rate RECOMBINATIONRATE] [--error ERRORRATE]
+                                      [--minGQ MINGQ] [--maxSiteError MAXSITEERROR] [--minBlock MINBLOCKSIZE]
+                                      [--minMarkers MINMARKERS] [--phaseShared PHASESHARED]
 
 options:
   -h, --help            show this help message and exit
@@ -56,12 +56,15 @@ options:
 required arguments:
   -i VCFFILE            Location of VCF file containing pangenome parent haplotypes and progeny genotypes
   -p PARENTS PARENTS    Specify the two parent samples
-  -r REFERENCE          Specify the parent sample whose other haplotype is the pangenome reference; its haplotype 1 is the
-                        reference, except on segments whose labels are swapped by phase switch correction
+  -r REFERENCE          Specify the parent sample that provided the pangenome reference; see --refHap for which of its
+                        haplotypes this was
   -o OUTPUTFILENAME     Location to write output TSV file of haplotype blocks; phase switch corrections are written alongside it
                         to <prefix>.phase_segments.tsv
 
 optional arguments:
+  --refHap REFERENCEHAPLOTYPE
+                        Optionally specify which haplotype of the -r parent was the pangenome reference; its other haplotypes
+                        are assumed to occur in the VCF in sequential order; default == 1
   --rate RECOMBINATIONRATE
                         Optionally specify the expected recombination rate in cM/Mb; default == 1.0
   --error ERRORRATE     Optionally specify the expected rate of progeny genotyping errors; default == 0.02
@@ -84,7 +87,11 @@ optional arguments:
 
 `-p` names the two parent samples, which must be different samples. Their order determines the order of parents in the output and plots.
 
-`-r` names the parent that provided the pangenome reference; it must be one of the `-p` samples. Its haplotype `1` is the reference haplotype, and its haplotype `2` is the haplotype in its VCF column. The other parent's haplotypes `1` and `2` are the first and second alleles of its phased genotypes. Phase switch correction can swap these labels on parts of a chromosome; these are recorded as described [below](#phase-segments-format).
+`-r` names the parent that provided the pangenome reference; it must be one of the `-p` samples. By default, its haplotype `1` is the reference haplotype, and its haplotype `2` is the haplotype in its VCF column. The other parent's haplotypes `1` and `2` are the first and second alleles of its phased genotypes. Phase switch correction can swap these labels on parts of a chromosome; these are recorded as described [below](#phase-segments-format).
+
+`--refHap` indicates which haplotype of the `-r` parent was used as the pangenome reference, if it was not its first. For example, `--refHap 2` makes haplotype `2` the reference haplotype, and haplotype `1` the haplotype in its VCF column. This only changes which label each haplotype receives; the crossovers are the same either way. The parent's other haplotypes are assumed to be in sequential order in the VCF.
+
+Both parents must be diploid once the reference haplotype is included, so `pangenome paint` stops with an error if a parent has any other number of haplotypes. This also catches the wrong sample being given to `-r`.
 
 `-o` is the location to write the TSV of haplotype blocks, described [below](#output-format). Unless `--phaseShared 0` is given, a second file is written alongside it, named by replacing any `.tsv` suffix of `-o` with `.phase_segments.tsv`, as described [below](#phase-segments-format). Neither file may already exist.
 
@@ -269,18 +276,26 @@ The `pangenome plot inheritance` mode plots the likelihood that each progeny inh
 
 ```
 usage: variantopia.py pangenome plot inheritance [-h] [-v] -i VCFFILE -p PARENTS PARENTS -r REFERENCE -o OUTPUTFILENAME
+                                                 [--refHap REFERENCEHAPLOTYPE]
 
 options:
-  -h, --help          show this help message and exit
-  -v, --version       show program's version number and exit
+  -h, --help            show this help message and exit
+  -v, --version         show program's version number and exit
 
 required arguments:
-  -i VCFFILE          Location of pangenome VCF file
-  -p PARENTS PARENTS  Specify the two parent samples; can be duplicate for selfing
-  -r REFERENCE        Specify the reference sample
-  -o OUTPUTFILENAME   Location to write output file
+  -i VCFFILE            Location of pangenome VCF file
+  -p PARENTS PARENTS    Specify the two parent samples; can be duplicate for selfing
+  -r REFERENCE          Specify the reference sample
+  -o OUTPUTFILENAME     Location to write output file
+
+optional arguments:
+  --refHap REFERENCEHAPLOTYPE
+                        Optionally specify which haplotype of the -r parent was the pangenome reference; its other haplotypes
+                        are assumed to occur in the VCF in sequential order; default == 1
 ```
 
 `-p`, `-r` and `-o` are as described for [pangenome plot heterozygosity](#pangenome-plot-heterozygosity).
+
+`--refHap` is as described for [pangenome paint](#pangenome-paint), and determines which plotted line is labelled as each haplotype of the `-r` parent.
 
 Since this plot considers each site independently, it is sensitive to genotyping errors and can be difficult to read across a whole genome. [pangenome paint](#pangenome-paint) and [pangenome plot paint](#pangenome-plot-paint) instead infer the inherited haplotypes along each chromosome jointly, which is more robust to these errors.
