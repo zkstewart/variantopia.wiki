@@ -50,7 +50,7 @@ The proportion of conflicting markers (`conflicting` / (`supporting` + `conflict
 
 `pangenome paint` relies on each parent's genotypes being phased consistently along each chromosome, such that the first allele of every genotype belongs to the same haplotype. This holds where a parent's haplotypes were assembled correctly. However, assemblers can swap between the two haplotypes partway along a chromosome, such as across a long region where the haplotypes are identical. This is a phase switch error.
 
-Crossovers occur independently in each progeny, so we should not expect many progeny to have a crossover at the same location. A phase switch error, on the other hand, creates an apparent crossover at the same location in *every* progeny. `pangenome paint` therefore treats breakpoints shared by at least a `--phaseShared` proportion of the progeny as phase switch errors, and corrects them by swapping that parent's haplotype labels downstream. In the hypothetical cross, the phase switch in `ParentA` was reported as:
+Crossovers occur independently in each progeny, so we should not expect many progeny to have a crossover at the same location. A phase switch error, on the other hand, creates an apparent crossover at the same location in *every* progeny. `pangenome paint` therefore treats breakpoints shared by at least a `--phaseShared` proportion of the progeny as phase switch errors, and corrects them by swapping that parent's haplotype labels between these locations, so that each label follows one haplotype along the whole chromosome. In the hypothetical cross, the phase switch in `ParentA` was reported as:
 
 ```
 # reference#0#chr2: corrected ParentA phase switch at ~12500866 (shared by 6 of 6 offspring)
@@ -60,8 +60,10 @@ Without this correction (`--phaseShared 0`), every progeny's haplotype from `Par
 
 There are a few things to keep in mind:
 
-- **Haplotype labels are only meaningful between switches.** After a correction, a parent's haplotype `1` on one side of the switch corresponds to the assembly's haplotype `2` on the other side. The labels describe a consistent meiotic haplotype across the chromosome, not a single assembled sequence.
-- **Corrections indicate assembly errors.** If you intend to use the parental assemblies for other purposes, the reported locations show where their haplotypes are mis-phased.
+- **Labels follow the meiotic haplotype, not the assembly.** After a correction, a label identifies one consistent haplotype along the chromosome, so comparing progeny is valid. However, it cannot match the assembly everywhere. Of the two possible labellings, variantopia uses the one that agrees with the assembly over the most base pairs. The segments that disagree are listed as `swapped` in `<prefix>.phase_segments.tsv`; on these, a parent's haplotype `1` is the assembly's haplotype `2`, and the reference parent's haplotype `1` is not the reference.
+- **Labels are only comparable within a chromosome and parent.** Haplotype `1` on one chromosome has no connection to haplotype `1` on another.
+- **Labels can change between runs.** Comparing a run with and without correction will show different colours on `swapped` segments. Adding samples or changing settings can also change which switches are detected, which can exchange the labels along a whole chromosome. This changes the names of the haplotypes only, not the crossovers or which progeny share a haplotype.
+- **Corrections indicate assembly errors.** If you intend to use the parental assemblies for other purposes, the segments in `<prefix>.phase_segments.tsv` show where their haplotypes are mis-phased relative to each other.
 - **Breakpoints shared by many, but not enough, progeny deserve a closer look.** A breakpoint shared by a little under the `--phaseShared` threshold may still be a phase switch, where some progeny are not counted due to a genuine crossover nearby, or due to a poorly localised breakpoint.
 - **Small numbers of progeny limit detection.** At least 3 progeny must share a breakpoint for it to be corrected, so phase switches cannot be corrected with fewer than 3 progeny. With few progeny, consider setting `--phaseShared 0` and inspecting the shared breakpoints yourself.
 

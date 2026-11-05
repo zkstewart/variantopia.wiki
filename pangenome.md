@@ -57,8 +57,9 @@ required arguments:
   -i VCFFILE            Location of VCF file containing pangenome parent haplotypes and progeny genotypes
   -p PARENTS PARENTS    Specify the two parent samples
   -r REFERENCE          Specify the parent sample whose other haplotype is the pangenome reference; its haplotype 1 is the
-                        reference
-  -o OUTPUTFILENAME     Location to write output TSV file of haplotype blocks
+                        reference, except on segments whose labels are swapped by phase switch correction
+  -o OUTPUTFILENAME     Location to write output TSV file of haplotype blocks; phase switch corrections are written alongside it
+                        to <prefix>.phase_segments.tsv
 
 optional arguments:
   --rate RECOMBINATIONRATE
@@ -83,9 +84,9 @@ optional arguments:
 
 `-p` names the two parent samples, which must be different samples. Their order determines the order of parents in the output and plots.
 
-`-r` names the parent that provided the pangenome reference; it must be one of the `-p` samples. Its haplotype `1` is the reference haplotype, and its haplotype `2` is the haplotype in its VCF column. The other parent's haplotypes `1` and `2` are the first and second alleles of its phased genotypes.
+`-r` names the parent that provided the pangenome reference; it must be one of the `-p` samples. Its haplotype `1` is the reference haplotype, and its haplotype `2` is the haplotype in its VCF column. The other parent's haplotypes `1` and `2` are the first and second alleles of its phased genotypes. Phase switch correction can swap these labels on parts of a chromosome; these are recorded as described [below](#phase-segments-format).
 
-`-o` is the location to write the TSV of haplotype blocks, described [below](#output-format).
+`-o` is the location to write the TSV of haplotype blocks, described [below](#output-format). Unless `--phaseShared 0` is given, a second file is written alongside it, named by replacing any `.tsv` suffix of `-o` with `.phase_segments.tsv`, as described [below](#phase-segments-format). Neither file may already exist.
 
 ### How it works
 
@@ -93,7 +94,7 @@ optional arguments:
 2. **Genotype filtering.** Progeny genotypes with a GQ below `--minGQ` are treated as missing. Sites are then dropped if more than a `--maxSiteError` proportion of progeny have genotypes that could not have been inherited from the parents, since these sites are likely to be systematically miscalled.
 3. **Haplotype inference.** A hidden Markov model infers the most likely sequence of inherited haplotypes for each progeny. Its four states are the combinations of which haplotype was inherited from each parent. Switching between states (a crossover) becomes more likely with the physical distance between sites, according to `--rate`, while `--error` allows for progeny genotypes that disagree with the inherited haplotypes.
 4. **Smoothing.** Blocks are formed from the inferred haplotypes, and implausible blocks are merged into their neighbours. A block flanked by crossovers on both sides and shorter than `--minBlock` would require two crossovers implausibly close together. A block with a net support (supporting minus conflicting markers) below `--minMarkers` is too weakly evidenced to be trusted. Blocks at the ends of a chromosome need only meet `--minMarkers`, since they imply a single crossover.
-5. **Phase switch correction.** A breakpoint shared by at least a `--phaseShared` proportion of the progeny (and at least 3 progeny) at the same location is treated as a phase switch error in that parent's assembled haplotypes, not a crossover. That parent's haplotype labels are swapped after each such location, and the blocks are derived again. See [Phase switch corrections](Interpreting-pangenome-outputs#phase-switch-corrections) for details.
+5. **Phase switch correction.** A breakpoint shared by at least a `--phaseShared` proportion of the progeny (and at least 3 progeny) at the same location is treated as a phase switch error in that parent's assembled haplotypes, not a crossover. That parent's haplotype labels are swapped between these locations so that each label follows one haplotype along the whole chromosome, and the blocks are derived again. This allows for two possible labellings, which differ only by which haplotype is called `1` or `2`; the one that agrees with the assembly over the most base pairs is used. See [Phase switch corrections](Interpreting-pangenome-outputs#phase-switch-corrections) for details.
 
 `--rate` should approximate the expected recombination rate of your organism. Lower values favour longer blocks and fewer crossovers.
 
@@ -143,6 +144,30 @@ For each chromosome, the number of sites retained is reported, as are any phase 
 In this example, `Progeny3` inherited a haplotype from `ParentA` that switches from its haplotype `1` to its haplotype `2` at ~28.8 Mb of chr1, and a haplotype from `ParentB` that switches from its haplotype `2` to `1` at ~6 Mb, then back to `2` at ~22 Mb. These examples come from the hypothetical cross described on the [Interpreting pangenome outputs](Interpreting-pangenome-outputs) page.
 
 Markers whose genotype fits both of a parent's haplotypes (e.g., a heterozygous progeny when both parents are heterozygous for the same alleles) are not counted in either column. The gap between two consecutive blocks is the interval within which the crossover occurred. Interpreting these values is described on the [Interpreting pangenome outputs](Interpreting-pangenome-outputs) page.
+
+### Phase segments format
+
+`pangenome paint` also records the segments of each chromosome that were separated by a phase switch, for each parent where a correction was made, in `<prefix>.phase_segments.tsv` with format like:
+
+```
++------------------+---------+----------+----------+----------+--------+
+|      chrom       | parent  |  start   |   end    |  labels  | shared |
++------------------+---------+----------+----------+----------+--------+
+| reference#0#chr2 | ParentA |      591 | 12500866 | assembly |   .    |
++------------------+---------+----------+----------+----------+--------+
+| reference#0#chr2 | ParentA | 12500867 | 24999588 | swapped  |   6    |
++------------------+---------+----------+----------+----------+--------+
+```
+
+| Column | Description |
+|---|---|
+| `chrom` | The chromosome, as named in the VCF |
+| `parent` | The parent whose haplotypes were corrected |
+| `start`, `end` | The positions (1-based, inclusive) of the segment; the first segment begins at the chromosome's first retained site and the last ends at its last retained site |
+| `labels` | `assembly` if a haplotype's label in this segment is its label in the VCF, or `swapped` if haplotypes `1` and `2` are exchanged relative to the VCF |
+| `shared` | The number of progeny sharing the phase switch at the start of this segment, or `.` for the first segment |
+
+A chromosome and parent that are absent from this file had no corrections, so their labels match the VCF throughout. The file contains only its header line if no corrections were made.
 
 ## pangenome plot
 The `pangenome plot` mode has `3` sub commands.
